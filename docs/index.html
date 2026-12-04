@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Naybors</title>
+<meta name="description" content="Naybors: a cozy logic puzzle about picky neighbors. Choose your language. Naybors: nazlı komşuların sevimli mantık bulmacası. Dilini seç.">
+<link rel="canonical" href="https://serhaton.com/naybor/">
+<link rel="alternate" hreflang="tr" href="https://serhaton.com/naybor/tr/">
+<link rel="alternate" hreflang="en" href="https://serhaton.com/naybor/en/">
+<link rel="alternate" hreflang="x-default" href="https://serhaton.com/naybor/en/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Naybors">
+<meta property="og:description" content="A cozy logic puzzle about picky neighbors.">
+<meta property="og:url" content="https://serhaton.com/naybor/">
+<meta property="og:image" content="https://serhaton.com/naybor/assets/og-en.png">
+<link rel="icon" href="assets/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+<script>
+(function () {
+  var lang = (navigator.language || navigator.userLanguage || 'en').toLowerCase();
+  location.replace(lang.indexOf('tr') === 0 ? 'tr/' : 'en/');
+})();
+</script>
+</head>
+<body>
+<main class="wrap chooser">
+  <img src="assets/icon.png" alt="" width="96" height="96">
+  <h1>Naybors</h1>
+  <p lang="en">Choose your language</p>
+  <p lang="tr">Dilini seç</p>
+  <p class="stores">
+    <a class="store-btn" href="en/" lang="en" hreflang="en"><span>English</span></a>
+    <a class="store-btn" href="tr/" lang="tr" hreflang="tr"><span>Türkçe</span></a>
+  </p>
+</main>
+</body>
+</html>

@@ -1,0 +1,609 @@
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Komşu Prototip</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito+Sans:opsz,wght@6..12,400;6..12,700&display=swap">
+<style>
+/* Yerleşim: tek sütun; üstte ad ve kural, örnek seçici, ortada kare tahta, altında kontroller ve taş türleri. */
+:root{
+  --bg:#E9EFF3; --surface:#FFFFFF; --ink:#14263A; --muted:#566779; --line:#C9D4DD; --accent:#D9482B;
+  --t0:#B9C3D1; --t1:#F6C453; --t2:#62D2AA; --t3:#86B6F2; --t4:#CDA2F6; --tile-ink:#10202E; --eye:#FFFFFF; --good:#12805A;
+  --font-d:"Baloo 2","Trebuchet MS",system-ui,sans-serif;
+  --font-b:"Nunito Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0F1821; --surface:#19242F; --ink:#EAF0F5; --muted:#9AA9B8; --line:#2D3B49; --accent:#FF8562;
+    --t0:#A9B4C4; --t1:#F2BD47; --t2:#56C79F; --t3:#78A9EA; --t4:#C194F0; --tile-ink:#0E1A26; --good:#4FD39B;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0F1821; --surface:#19242F; --ink:#EAF0F5; --muted:#9AA9B8; --line:#2D3B49; --accent:#FF8562;
+  --t0:#A9B4C4; --t1:#F2BD47; --t2:#56C79F; --t3:#78A9EA; --t4:#C194F0; --tile-ink:#0E1A26; --good:#4FD39B;
+  color-scheme:dark;
+}
+body{
+  background:var(--bg); color:var(--ink); font-family:var(--font-b); font-size:16px; line-height:1.5;
+  padding-left:max(16px, env(safe-area-inset-left, 0px)); padding-right:max(16px, env(safe-area-inset-right, 0px));
+  padding-block:24px 40px;
+}
+.wrap{max-width:460px; margin-inline:auto; display:flex; flex-direction:column; gap:16px}
+header{display:flex; align-items:baseline; justify-content:space-between; gap:12px; flex-wrap:wrap}
+h1{font-family:var(--font-d); font-weight:800; font-size:2.4rem; line-height:1; margin:0; letter-spacing:-0.01em}
+.level{font-family:var(--font-d); font-weight:600; color:var(--muted); font-size:1.05rem; font-variant-numeric:tabular-nums}
+.rule{margin:0; font-size:1.02rem; text-wrap:balance}
+.rule b{font-weight:700}
+.chips{display:flex; flex-wrap:wrap; gap:6px}
+.chip{
+  appearance:none; font:inherit; font-size:.9rem; font-weight:700; cursor:pointer; color:var(--ink);
+  background:transparent; border:1px solid var(--line); border-radius:999px; padding:5px 12px;
+}
+.chip[aria-pressed="true"]{background:var(--ink); color:var(--bg); border-color:var(--ink)}
+.chip:focus-visible{outline:3px solid var(--accent); outline-offset:2px}
+.note{margin:0; padding:10px 12px; border-left:4px solid var(--accent); background:var(--surface); border-radius:0 10px 10px 0; font-size:.97rem}
+.board{
+  display:grid; gap:8px; width:100%; aspect-ratio:1; max-width:100%;
+  background:var(--surface); border:1px solid var(--line); border-radius:22px; padding:12px; box-sizing:border-box;
+  touch-action:none;
+}
+.empty{border-radius:14px; display:grid; place-items:center}
+.empty::after{content:""; width:6px; height:6px; border-radius:50%; background:var(--line)}
+.tile{
+  --mark:color-mix(in srgb, var(--tile-ink) 72%, transparent);
+  appearance:none; border:0; padding:0; margin:0; cursor:pointer; min-width:0; position:relative;
+  user-select:none; -webkit-user-select:none; -webkit-touch-callout:none;
+  border-radius:14px; color:var(--tile-ink); font-family:var(--font-d);
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:0;
+  background-color:var(--c); background-repeat:no-repeat; box-shadow:0 5px 0 color-mix(in srgb, var(--c) 62%, #000);
+  transform:translateY(-2px); transition:transform .12s ease, opacity .22s ease, box-shadow .12s ease;
+  -webkit-tap-highlight-color:transparent;
+}
+.tile.t0{--c:var(--t0)} .tile.t1{--c:var(--t1)} .tile.t2{--c:var(--t2)} .tile.t3{--c:var(--t3)} .tile.t4{--c:var(--t4)}
+/* Çapraz taş: dört köşede nokta. Dürbün taşı: dört kenarda dışarı uzanan çizgi. */
+.tile.kx{background-image:
+  radial-gradient(circle at 14% 14%, var(--mark) 0 3px, transparent 4px),
+  radial-gradient(circle at 86% 14%, var(--mark) 0 3px, transparent 4px),
+  radial-gradient(circle at 14% 86%, var(--mark) 0 3px, transparent 4px),
+  radial-gradient(circle at 86% 86%, var(--mark) 0 3px, transparent 4px)}
+.tile.kd{background-image:
+  radial-gradient(2.5px 9px at 50% 0%, var(--mark) 0 98%, transparent 100%),
+  radial-gradient(2.5px 9px at 50% 100%, var(--mark) 0 98%, transparent 100%),
+  radial-gradient(9px 2.5px at 0% 50%, var(--mark) 0 98%, transparent 100%),
+  radial-gradient(9px 2.5px at 100% 50%, var(--mark) 0 98%, transparent 100%)}
+.tile .num{font-weight:800; font-size:clamp(1.2rem, 6.6vw, 2.1rem); line-height:1}
+.s6 .tile .num{font-size:clamp(1.05rem, 5.4vw, 1.8rem)}
+.tile .pips{height:8px; display:flex; gap:3px; align-items:center; margin-top:1px}
+.tile .pips i{width:6px; height:6px; border-radius:50%; background:var(--tile-ink); opacity:.75}
+.tile .pips u{width:10px; height:2px; background:var(--tile-ink); opacity:.45; text-decoration:none}
+.tile:active{transform:translateY(2px); box-shadow:0 1px 0 color-mix(in srgb, var(--c) 62%, #000)}
+.tile:focus-visible{outline:3px solid var(--accent); outline-offset:2px}
+.tile.ok{outline:3px solid var(--ink); outline-offset:-3px}
+.glow-off .tile.ok{outline:0}
+.tile.ok .num{animation:bob 1.4s ease-in-out infinite}
+.glow-off .tile.ok .num{animation:none}
+.tile.dead{filter:saturate(.15); opacity:.6; outline:2px dashed var(--muted); outline-offset:-2px}
+/* Basılı tutma: bu taşın saydığı taşlar öne çıkar, diğerleri solar. */
+.previewing .tile:not(.fx){opacity:.3}
+.previewing .tile.ok:not(.fx) .num, .previewing .tile.ok:not(.fx) svg{animation:none}
+.tile.fx-self{outline:4px solid var(--ink); outline-offset:2px; transform:translateY(-5px) scale(1.05)}
+.tile.fx-count{outline:5px solid var(--accent); outline-offset:1px}
+.holdlinks{position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:2}
+.holdlinks line{stroke:var(--accent); stroke-width:6; stroke-linecap:round}
+.tile.seen{outline:3px dotted var(--accent); outline-offset:-3px}
+.tile.demo{outline:4px solid var(--ink); outline-offset:1px; transform:translateY(-5px) scale(1.06)}
+.tile.trapmark{outline:4px dashed var(--accent); outline-offset:1px; transform:translateY(-5px) scale(1.06)}
+.tile.out{transform:scale(.2) rotate(18deg); opacity:0}
+.tile.in{animation:pop .22s ease}
+.tile.no{animation:shake .32s ease}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes pop{from{transform:scale(.3); opacity:0}to{transform:translateY(-2px) scale(1); opacity:1}}
+@keyframes shake{0%,100%{transform:translate(0,-2px)}25%{transform:translate(-5px,-2px)}50%{transform:translate(5px,-2px)}75%{transform:translate(-3px,-2px)}}
+.skins{display:flex; flex-wrap:wrap; gap:6px; align-items:center}
+.skins > span{color:var(--muted); font-size:.9rem; font-weight:700; margin-right:2px}
+.board{position:relative}
+.links{position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:2}
+.links line{stroke:var(--ink); stroke-width:7; stroke-linecap:round}
+.links line.far{stroke-width:4; stroke-dasharray:1 9}
+.links circle{fill:var(--ink)}
+.skin-link .pips{display:none}
+.skin-char .tile, .skin-shape .tile{background:none; box-shadow:none; border-radius:10px}
+.skin-char .tile.kn, .skin-shape .tile.kn{--c:var(--t1)}
+.skin-char .tile.kx, .skin-shape .tile.kx{--c:var(--t4); background-image:none}
+.skin-char .tile.kd, .skin-shape .tile.kd{--c:var(--t3); background-image:none}
+.skin-char .tile.ok, .skin-shape .tile.ok{outline:0}
+.tile svg{width:100%; height:100%; display:block; overflow:visible; transition:transform .1s ease}
+.tile .bd{fill:var(--c)}
+.tile .sh{fill:color-mix(in srgb, var(--c) 62%, #000)}
+.tile.ok .bd{stroke:var(--ink); stroke-width:4}
+.glow-off .tile.ok .bd{stroke:none}
+.tile.ok svg{animation:bob 1.4s ease-in-out infinite}
+.glow-off .tile.ok svg{animation:none}
+.tile:active svg{transform:scale(.95,.88)}
+.tile .eye{fill:var(--eye)}
+.tile .bino{stroke:var(--tile-ink); stroke-width:4.5}
+.tile .pu, .tile .pp{fill:var(--tile-ink)}
+.tile .ln{fill:none; stroke:var(--tile-ink); stroke-width:3.5; stroke-linecap:round; stroke-linejoin:round}
+.tile .ring{fill:none; stroke:var(--tile-ink); stroke-opacity:.28; stroke-width:3}
+.tile .tn{font-family:var(--font-d); font-weight:800; fill:var(--tile-ink); text-anchor:middle}
+.tile .zz{font-family:var(--font-d); font-weight:800; fill:var(--tile-ink); font-size:16px}
+.status{min-height:4.5em; margin:0; font-weight:700; text-wrap:balance}
+.status.win{color:var(--accent)}
+.controls{display:flex; flex-wrap:wrap; gap:8px}
+.btn{
+  appearance:none; font:inherit; font-family:var(--font-d); font-weight:600; font-size:1rem; cursor:pointer;
+  color:var(--ink); background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:8px 14px;
+}
+.btn:hover{border-color:var(--ink)}
+.btn:focus-visible{outline:3px solid var(--accent); outline-offset:2px}
+.btn.primary{background:var(--ink); color:var(--bg); border-color:var(--ink)}
+.btn:disabled{opacity:.45; cursor:default}
+.toggle{display:flex; align-items:center; gap:8px; color:var(--muted); font-size:.95rem}
+.toggle input{width:18px; height:18px; accent-color:var(--accent)}
+.guide{border-top:1px solid var(--line); padding-top:14px; color:var(--muted); font-size:.95rem; display:flex; flex-direction:column; gap:10px}
+.guide h2{font-family:var(--font-d); font-weight:600; font-size:1.05rem; color:var(--ink); margin:0}
+.kind{display:grid; grid-template-columns:48px 1fr; gap:12px; align-items:center}
+.kind .tile{width:48px; height:48px; cursor:default; transform:none}
+.kind .tile .num{font-size:1.5rem}
+.kind p{margin:0; min-width:0}
+.kind b{color:var(--ink)}
+@media (prefers-reduced-motion: reduce){
+  .tile, .tile.in, .tile.no, .tile.ok .num, .tile.ok svg{animation:none; transition:none}
+}
+</style>
+
+<div class="wrap" id="app">
+  <header>
+    <h1>Komşu</h1>
+    <span class="level" id="level">Seviye 2</span>
+  </header>
+
+  <p class="rule">Bir taşı ancak <b>üzerindeki sayı, o an saydığı taş sayısına eşitse</b> alabilirsin. Tahtayı tamamen temizle.</p>
+
+  <div class="chips" id="chips" role="group" aria-label="Örnek seviyeler">
+    <button class="chip" type="button" data-lv="1">Isınma</button>
+    <button class="chip" type="button" data-lv="2">Çapraz taş + tuzak</button>
+    <button class="chip" type="button" data-lv="5">Dürbün taşı + tuzak</button>
+    <button class="chip" type="button" data-lv="8">Hepsi karışık</button>
+  </div>
+
+  <p class="note" id="note"></p>
+
+  <div class="skins" id="skins" role="group" aria-label="Görünüm">
+    <span>Görünüm:</span>
+    <button class="chip" type="button" data-skin="char">Karakter</button>
+    <button class="chip" type="button" data-skin="link">Bağlar</button>
+    <button class="chip" type="button" data-skin="shape">Şekil</button>
+    <button class="chip" type="button" data-skin="classic">Klasik</button>
+  </div>
+
+  <div class="board" id="board" aria-label="Oyun tahtası"></div>
+
+  <p class="status" id="status" aria-live="polite">Tuzak gösterimi başlıyor…</p>
+
+  <div class="controls">
+    <button class="btn primary" id="trap" type="button">Tuzağı göster</button>
+    <button class="btn" id="watch" type="button">Çözümü izle</button>
+    <button class="btn" id="undo" type="button">Geri al</button>
+    <button class="btn" id="restart" type="button">Baştan</button>
+    <button class="btn" id="prev" type="button" aria-label="Önceki seviye">‹ Önceki</button>
+    <button class="btn" id="next" type="button" aria-label="Sonraki seviye">Sonraki ›</button>
+  </div>
+
+  <label class="toggle" for="glow"><input type="checkbox" id="glow" checked> Alınabilir taşları çerçeveyle göster (kapatınca zorlaşır)</label>
+
+  <section class="guide">
+    <h2>Taş türleri</h2>
+    <div class="kind"><span class="tile" data-kind="n" data-lab="2"></span>
+      <p><b>Düz taş:</b> üst, alt, sol ve sağdaki bitişik taşları sayar.</p></div>
+    <div class="kind"><span class="tile" data-kind="x" data-lab="1"></span>
+      <p><b>Çapraz taş:</b> yalnızca dört çaprazındaki taşları sayar. Yanındaki taşlar onu etkilemez.</p></div>
+    <div class="kind"><span class="tile" data-kind="d" data-lab="3"></span>
+      <p><b>Dürbün taşı:</b> dört yönde, arada boşluk olsa bile gördüğü ilk taşı sayar.</p></div>
+    <p style="margin:0" id="skinnote"></p>
+    <p style="margin:0"><b style="color:var(--ink)">Basılı tut:</b> bir taşa basılı tutunca taş alınmaz; o taşın saydığı, yani onu etkileyen taşlar işaretlenir ve diğerleri solar.</p>
+    <p style="margin:0">Sayılan taş sayısı yalnızca azalır; gerekenin altına düşen taş kilitlenir. Yanlış bir taşa dokununca saydığı taşlar noktalı çerçeveyle gösterilir.</p>
+  </section>
+</div>
+
+<script>
+(function(){
+  var DIR4=[[1,0],[-1,0],[0,1],[0,-1]], DIAG=[[1,1],[1,-1],[-1,1],[-1,-1]];
+  var KIND={n:'düz',x:'çapraz',d:'dürbün'};
+  var NOTES={
+    1:'Isınma: yalnızca düz taşlar. Bu türle tuzak olmaz; alınabilir her taş doğru hamledir.',
+    2:'Yeni taş: çapraz. Çapraz taşlar yalnızca çaprazlarını sayar. Türler karışınca tuzak başlar: alınabilir görünen her taş doğru hamle değildir.',
+    5:'Yeni taş: dürbün. Dürbün taşları dört yönde gördüğü ilk taşı sayar, arada boşluk olsa bile.',
+    8:'Üç taş türü birlikte, daha büyük tahta.'
+  };
+  var $=function(id){return document.getElementById(id);};
+  var boardEl=$('board'), statusEl=$('status'), levelEl=$('level'), appEl=$('app'), noteEl=$('note'), chipsEl=$('chips');
+  var btnWatch=$('watch'), btnTrap=$('trap'), btnUndo=$('undo'), btnRestart=$('restart'), btnPrev=$('prev'), btnNext=$('next'), glowEl=$('glow');
+
+  var levelNo=1, size=4, start=[], solution=[], info=null, tiles=new Map(), history=[], busy=false, demoId=0, demoOn=false;
+
+  function rng(seed){var s=seed>>>0;return function(){s=(s+0x6D2B79F5)>>>0;var t=s;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};}
+  function key(a,b){return a+','+b;}
+  function pos(k){var p=k.split(',');return [+p[0],+p[1]];}
+
+  // Bir taşın saydığı taşların anahtarları (türüne göre).
+  function seenKeys(map,a,b,type,sz){
+    var out=[],i,k;
+    if(type==='d'){
+      for(i=0;i<4;i++){
+        var x=a+DIR4[i][0],y=b+DIR4[i][1];
+        while(x>=0&&y>=0&&x<sz&&y<sz){k=key(x,y);if(map.has(k)){out.push(k);break;}x+=DIR4[i][0];y+=DIR4[i][1];}
+      }
+      return out;
+    }
+    var D=type==='x'?DIAG:DIR4;
+    for(i=0;i<4;i++){k=key(a+D[i][0],b+D[i][1]);if(map.has(k))out.push(k);}
+    return out;
+  }
+
+  function plan(n){
+    var sz=n<=2?4:(n<=6?5:6);
+    var mix=n<=1?{x:0,d:0}:(n<=4?{x:.38,d:0}:(n<=7?{x:0,d:.38}:{x:.25,d:.25}));
+    return {sz:sz,count:Math.min(20,sz*sz-3,3+n*2),mix:mix};
+  }
+
+  // Seviye tersten kurulur: taşlar tek tek konur, her birine konduğu anda saydığı taş sayısı yazılır.
+  // Koyma sırasının tersi her zaman geçerli bir çözümdür (hangi sayma kuralı olursa olsun).
+  function build(n,seed){
+    var P=plan(n),sz=P.sz,r=rng(seed),occ=new Map(),order=[];
+    while(order.length<P.count){
+      var cands=[];
+      for(var a=0;a<sz;a++)for(var b=0;b<sz;b++){
+        if(occ.has(key(a,b)))continue;
+        var k4=seenKeys(occ,a,b,'n',sz).length;
+        if(order.length===0){if(a>0&&a<sz-1&&b>0&&b<sz-1)cands.push([a,b]);}
+        else if(k4>0){cands.push([a,b]);if(k4>1)cands.push([a,b]);}
+        else if(r()<0.05){cands.push([a,b]);}
+      }
+      if(!cands.length)break;
+      var c=cands[Math.floor(r()*cands.length)],t=r();
+      var type=t<P.mix.x?'x':(t<P.mix.x+P.mix.d?'d':'n');
+      occ.set(key(c[0],c[1]),{lab:seenKeys(occ,c[0],c[1],type,sz).length,type:type});
+      order.push(key(c[0],c[1]));
+    }
+    return {size:sz,tiles:Array.from(occ.entries()),solution:order.slice().reverse()};
+  }
+
+  function pop(v){var c=0;while(v){v&=v-1;c++;}return c;}
+
+  // Çözücü: her durumu bit maskesiyle dener; tuzakları (çözümü kapatan geçerli hamleleri) sayar.
+  function analyze(L){
+    var keys=L.tiles.map(function(e){return e[0];}),m=keys.length,idx=new Map(),i,j;
+    keys.forEach(function(k,q){idx.set(k,q);});
+    var lab=[],typ=[],msk=[],rays=[],all=new Map(L.tiles);
+    for(i=0;i<m;i++){
+      var o=L.tiles[i][1],p=pos(keys[i]);lab[i]=o.lab;typ[i]=o.type;msk[i]=0;rays[i]=[0,0,0,0];
+      if(o.type==='d'){
+        for(j=0;j<4;j++){
+          var x=p[0]+DIR4[j][0],y=p[1]+DIR4[j][1];
+          while(x>=0&&y>=0&&x<L.size&&y<L.size){var q=idx.get(key(x,y));if(q!==undefined)rays[i][j]|=(1<<q);x+=DIR4[j][0];y+=DIR4[j][1];}
+        }
+      }else{
+        seenKeys(all,p[0],p[1],o.type,L.size).forEach(function(k){msk[i]|=(1<<idx.get(k));});
+      }
+    }
+    function cnt(i,mask){
+      if(typ[i]==='d'){var r=rays[i];return (mask&r[0]?1:0)+(mask&r[1]?1:0)+(mask&r[2]?1:0)+(mask&r[3]?1:0);}
+      return pop(mask&msk[i]);
+    }
+    var memo=new Map(),nodes=0,BUDGET=60000;
+    function solv(mask){
+      if(mask===0)return true;
+      var c=memo.get(mask);if(c!==undefined)return c;
+      if(++nodes>BUDGET)return true;
+      var moves=[],i,q;
+      for(i=0;i<m;i++){
+        if(!(mask>>i&1))continue;
+        q=cnt(i,mask);
+        if(q<lab[i]){memo.set(mask,false);return false;}
+        if(q===lab[i])moves.push(i);
+      }
+      var res=false;
+      for(i=0;i<moves.length;i++){if(solv(mask&~(1<<moves[i]))){res=true;break;}}
+      memo.set(mask,res);return res;
+    }
+    var mask=m>=31?0:((1<<m)-1),traps=0,first=null;
+    for(j=0;j<m;j++){
+      var s=idx.get(L.solution[j]);
+      for(i=0;i<m;i++){
+        if(i===s||!(mask>>i&1)||cnt(i,mask)!==lab[i])continue;
+        if(!solv(mask&~(1<<i))){traps++;if(!first)first={step:j,key:keys[i]};}
+      }
+      mask&=~(1<<s);
+    }
+    return {traps:traps,first:first,solvable:function(map){
+      var mk=0;map.forEach(function(_,k){mk|=(1<<idx.get(k));});nodes=0;return solv(mk);
+    }};
+  }
+
+  // Tuzaklı seviye seçimi: yeterince tuzak içeren ilk adayı al, yoksa en çok tuzaklı olanı.
+  function makeLevel(n){
+    var need=n===1?0:Math.min(1+Math.floor(n/3),4),best=null;
+    for(var att=0;att<40;att++){
+      var L=build(n,n*7919+101+att*104729),A=analyze(L);
+      if(n===1){if(A.traps===0||!best){best={L:L,A:A};}if(A.traps===0)break;continue;}
+      if(!best||A.traps>best.A.traps)best={L:L,A:A};
+      if(A.traps>=need)break;
+    }
+    return best;
+  }
+
+  function cur(k){var p=pos(k),o=tiles.get(k);return seenKeys(tiles,p[0],p[1],o.type,size);}
+  function canRemove(k){return tiles.get(k).lab===cur(k).length;}
+  function anyRemovable(){var it=tiles.keys(),x;while(!(x=it.next()).done){if(canRemove(x.value))return true;}return false;}
+  function deadKey(){var it=tiles.keys(),x;while(!(x=it.next()).done){if(cur(x.value).length<tiles.get(x.value).lab)return x.value;}return null;}
+  function setStatus(t,win){statusEl.textContent=t;statusEl.classList.toggle('win',!!win);}
+  function elOf(k){return boardEl.querySelector('[data-k="'+k+'"]');}
+
+  var skin='char';
+  try{var sv=localStorage.getItem('komsu-skin');if(sv==='char'||sv==='link'||sv==='shape'||sv==='classic')skin=sv;}catch(e){}
+  var SKINNOTE={
+    char:'Karakter görünümü: kulaklı olan çapraz, dürbünlü olan dürbün taşı. Karnındaki sayı istediği, altındaki noktalar şu an saydığı taş sayısı. Sayısı tutan güler, kalabalıkta kalan somurtur, kilitlenen uyur.',
+    link:'Bağlar görünümü: nokta yerine her taştan saydığı taşlara bir kol uzanır; kolları sayarsın. Dürbün taşının uzaktaki taşa bağı noktalı çizgidir.',
+    shape:'Şekil görünümü: kare düz, baklava çapraz, daire dürbün taşıdır. Renk türü gösterir; büyük sayı gereken, noktalar şu an sayılandır.',
+    classic:'Klasik görünüm: köşelerinde nokta olan çapraz, kenarlarında çizgi olan dürbün taşı. Renk sayıyı gösterir; büyük sayı gereken, noktalar şu an sayılandır.'
+  };
+
+  function pipsSVG(n,y){
+    if(n===0)return '<rect class="pp" x="44" y="'+(y-1.2)+'" width="12" height="2.4" rx="1.2" opacity=".5"/>';
+    var s='';for(var i=0;i<n;i++)s+='<circle class="pp" cx="'+(50-(n-1)*4.5+i*9)+'" cy="'+y+'" r="2.8"/>';return s;
+  }
+  function svgTile(o,n,sk){
+    var st=n===o.lab?'ok':(n<o.lab?'dead':'busy'),t=o.type,s='<svg viewBox="0 0 100 100" aria-hidden="true">';
+    if(sk==='shape'){
+      var shp=function(dy,c){
+        if(t==='x')return '<rect class="'+c+'" x="17" y="'+(13+dy)+'" width="66" height="66" rx="12" transform="rotate(45 50 '+(46+dy)+')"/>';
+        if(t==='d')return '<circle class="'+c+'" cx="50" cy="'+(46+dy)+'" r="42"/>';
+        return '<rect class="'+c+'" x="6" y="'+(4+dy)+'" width="88" height="84" rx="18"/>';
+      };
+      s+=shp(7,'sh')+shp(0,'bd');
+      if(t==='d')s+='<circle class="ring" cx="50" cy="46" r="34"/>';
+      s+='<text class="tn" x="50" y="'+(t==='x'?55:57)+'" font-size="'+(t==='x'?30:36)+'">'+o.lab+'</text>'+pipsSVG(n,t==='x'?66:70);
+      return s+'</svg>';
+    }
+    s+='<rect class="sh" x="8" y="17" width="84" height="80" rx="30"/>';
+    if(t==='x')s+='<path class="bd" d="M13 32 L9 3 L40 13 Z"/><path class="bd" d="M87 32 L91 3 L60 13 Z"/>';
+    s+='<rect class="bd" x="8" y="10" width="84" height="80" rx="30"/>';
+    var ey=35,r=t==='d'?11:8.5,ec='eye'+(t==='d'?' bino':'');
+    if(st==='dead'){
+      s+='<path class="ln" d="M29 '+ey+' h14 M57 '+ey+' h14"/><circle class="ln" cx="50" cy="51" r="3.5"/><text class="zz" x="75" y="25">z</text>';
+    }else{
+      s+='<circle class="'+ec+'" cx="36" cy="'+ey+'" r="'+r+'"/><circle class="'+ec+'" cx="64" cy="'+ey+'" r="'+r+'"/>';
+      var py=ey+(st==='busy'?1.5:0);
+      s+='<circle class="pu" cx="36" cy="'+py+'" r="4"/><circle class="pu" cx="64" cy="'+py+'" r="4"/>';
+      if(st==='busy')s+='<path class="ln" d="M25 18 L42 23 M75 18 L58 23"/><path class="ln" d="M42 57 Q50 50 58 57"/>';
+      else s+='<path class="ln" d="M41 51 Q50 61 59 51"/>';
+    }
+    return s+'<text class="tn" x="50" y="80" font-size="23">'+o.lab+'</text>'+pipsSVG(n,86.5)+'</svg>';
+  }
+  function fill(el,o,n,sk){
+    if(sk==='char'||sk==='shape'){el.innerHTML=svgTile(o,n,sk);return;}
+    var num=document.createElement('span');num.className='num';num.textContent=o.lab;
+    var pips=document.createElement('span');pips.className='pips';
+    if(n===0){pips.appendChild(document.createElement('u'));}
+    for(var i=0;i<n;i++){pips.appendChild(document.createElement('i'));}
+    el.appendChild(num);el.appendChild(pips);
+  }
+  // Bağlar görünümü: her taştan saydığı taşlara kol çizer.
+  function drawLinks(){
+    var old=boardEl.querySelector('.links');if(old)old.remove();
+    if(skin!=='link'||!tiles.size)return;
+    var br=boardEl.getBoundingClientRect(),ox=br.left+boardEl.clientLeft,oy=br.top+boardEl.clientTop,C={},w=0,h='';
+    boardEl.querySelectorAll('.tile').forEach(function(e){var r=e.getBoundingClientRect();w=r.width;C[e.dataset.k]=[r.left-ox+r.width/2,r.top-oy+r.height/2+2];});
+    tiles.forEach(function(o,k){
+      var a=C[k];if(!a)return;
+      cur(k).forEach(function(s){
+        var b=C[s];if(!b)return;
+        var dx=b[0]-a[0],dy=b[1]-a[1],dist=Math.sqrt(dx*dx+dy*dy),ux=dx/dist,uy=dy/dist,f,t,far=false;
+        if(o.type==='x'){f=.58*w;t=dist/2;}
+        else if(o.type==='d'&&dist>w*1.5){f=.42*w;t=dist-.44*w;far=true;}
+        else{f=.42*w;t=dist/2;}
+        h+='<line'+(far?' class="far"':'')+' x1="'+(a[0]+ux*f)+'" y1="'+(a[1]+uy*f)+'" x2="'+(a[0]+ux*t)+'" y2="'+(a[1]+uy*t)+'"/>';
+        if(far)h+='<circle cx="'+(a[0]+ux*t)+'" cy="'+(a[1]+uy*t)+'" r="4.5"/>';
+      });
+    });
+    var svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    svg.setAttribute('class','links');svg.innerHTML=h;boardEl.appendChild(svg);
+  }
+  function renderLegend(){
+    Array.prototype.forEach.call(document.querySelectorAll('.kind .tile'),function(el){
+      var o={lab:+el.dataset.lab,type:el.dataset.kind};
+      el.className='tile t'+o.lab+' k'+o.type;el.textContent='';
+      fill(el,o,o.lab,skin==='link'?'classic':skin);
+    });
+    $('skinnote').textContent=SKINNOTE[skin];
+  }
+  function setSkin(s){
+    skin=s;
+    ['char','link','shape','classic'].forEach(function(x){appEl.classList.toggle('skin-'+x,x===s);});
+    Array.prototype.forEach.call($('skins').querySelectorAll('.chip'),function(c){c.setAttribute('aria-pressed',String(c.dataset.skin===s));});
+    try{localStorage.setItem('komsu-skin',s);}catch(e){}
+    renderLegend();if(info)render();
+  }
+
+  function render(popKey){
+    boardEl.style.gridTemplateColumns='repeat('+size+',1fr)';
+    boardEl.style.gridTemplateRows='repeat('+size+',1fr)';
+    boardEl.classList.toggle('s6',size>=6);
+    boardEl.textContent='';
+    for(var a=0;a<size;a++)for(var b=0;b<size;b++){
+      var k=key(a,b);
+      if(!tiles.has(k)){var e=document.createElement('span');e.className='empty';boardEl.appendChild(e);continue;}
+      var o=tiles.get(k),n=cur(k).length,el=document.createElement('button');
+      el.type='button';el.dataset.k=k;
+      el.className='tile t'+o.lab+' k'+o.type+(o.lab===n?' ok':'')+(n<o.lab?' dead':'')+(k===popKey?' in':'');
+      el.setAttribute('aria-label',KIND[o.type]+' taş, '+o.lab+' istiyor, şu an '+n+' sayıyor'+(o.lab===n?', alınabilir':'')+(n<o.lab?', kilitli':''));
+      fill(el,o,n,skin);boardEl.appendChild(el);
+    }
+    drawLinks();
+    levelEl.textContent='Seviye '+levelNo+' · '+tiles.size+' taş · '+info.traps+' tuzak';
+    btnUndo.disabled=history.length===0||demoOn;
+    btnPrev.disabled=levelNo<=1;
+    btnTrap.disabled=!info.first;
+  }
+
+  function noteFor(n){var k=n;while(k>1&&!NOTES[k])k--;return NOTES[k];}
+  function load(n){
+    stopDemo();
+    levelNo=n;var best=makeLevel(n);
+    size=best.L.size;start=best.L.tiles;solution=best.L.solution;info=best.A;
+    noteEl.textContent=noteFor(n);
+    Array.prototype.forEach.call(chipsEl.children,function(c){c.setAttribute('aria-pressed',String(+c.dataset.lv===n));});
+    reset();
+  }
+  function reset(){
+    tiles=new Map(start);history=[];busy=false;render();
+    setStatus('Çerçeveli taşlardan birine dokun. Bir taşa basılı tutarsan onu etkileyen taşlar işaretlenir.');
+  }
+
+  function removeTile(k,done){
+    var el=elOf(k);busy=true;if(el)el.classList.add('out');
+    setTimeout(function(){history.push([k,tiles.get(k)]);tiles.delete(k);busy=false;render();if(done)done();},230);
+  }
+  function removeP(k){return new Promise(function(res){removeTile(k,res);});}
+  function sleep(ms){return new Promise(function(res){setTimeout(res,ms);});}
+  function flashSeen(k){
+    cur(k).forEach(function(s){var e=elOf(s);if(e){e.classList.add('seen');setTimeout(function(){e.classList.remove('seen');},900);}});
+  }
+  function deadText(){
+    var d=deadKey();if(!d)return '';
+    var o=tiles.get(d);
+    return '"'+o.lab+'" yazan '+KIND[o.type]+' taş kilitlendi: '+o.lab+' taş sayması gerekiyordu, '+cur(d).length+' kaldı. ';
+  }
+
+  function afterMove(){
+    if(tiles.size===0){setStatus('Tahta temiz! '+history.length+' taş, doğru sırayla. Sonraki seviyeye geç.',true);return;}
+    var d=deadText();
+    if(d){setStatus(d+'Geri al ve başka sıra dene.');return;}
+    if(!anyRemovable()){setStatus('Tıkandın: kalan hiçbir taş alınamıyor. Geri al ve başka sıra dene.');return;}
+    if(!info.solvable(tiles)){setStatus('Bu hamleyle çözüm kapandı: kalan taşlar birbirini bekliyor. Geri al ve başka sıra dene.');return;}
+    setStatus(tiles.size+' taş kaldı.');
+  }
+
+  // Basılı tutma: taş alınmadan, o taşın saydığı (onu etkileyen) taşları gösterir.
+  var holdTimer=null,holding=false,skipClick=false,savedStatus=null;
+  function showPreview(k){
+    if(!tiles.has(k))return;
+    var o=tiles.get(k),seen=cur(k),have=seen.length;
+    seen.forEach(function(t){var e=elOf(t);if(e)e.classList.add('fx','fx-count');});
+    var self=elOf(k);if(self)self.classList.add('fx','fx-self');
+    if(self&&have){
+      var br=boardEl.getBoundingClientRect(),ox=br.left+boardEl.clientLeft,oy=br.top+boardEl.clientTop,h='';
+      var ctr=function(e){var r=e.getBoundingClientRect();return [r.left-ox+r.width/2,r.top-oy+r.height/2,r.width];};
+      var a=ctr(self);
+      seen.forEach(function(t){
+        var e=elOf(t);if(!e)return;var b=ctr(e),dx=b[0]-a[0],dy=b[1]-a[1],d=Math.sqrt(dx*dx+dy*dy),ux=dx/d,uy=dy/d;
+        var diag=Math.abs(dx)>1&&Math.abs(dy)>1,f=(diag?.66:.5)*a[2];
+        h+='<line x1="'+(a[0]+ux*f)+'" y1="'+(a[1]+uy*f)+'" x2="'+(b[0]-ux*f)+'" y2="'+(b[1]-uy*f)+'"/>';
+      });
+      var svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+      svg.setAttribute('class','holdlinks');svg.innerHTML=h;boardEl.appendChild(svg);
+    }
+    boardEl.classList.add('previewing');holding=true;
+    savedStatus=[statusEl.textContent,statusEl.classList.contains('win')];
+    var head='Kırmızı çerçeveliler bu taşı etkileyenler. Bu '+KIND[o.type]+' taş '+o.lab+' istiyor, '+(have?'şu an '+have+' taşı sayıyor. ':'şu an hiçbir taşı saymıyor. ');
+    var tail=have===o.lab?'Sayı tutuyor, alınabilir.':(have>o.lab?'Alınabilmesi için kırmızılardan '+(have-o.lab)+' tanesi gitmeli.':'Kilitli: sayabileceği taş kalmadı, geri alman gerek.');
+    setStatus(head+tail);
+  }
+  function clearPreview(){
+    clearTimeout(holdTimer);holdTimer=null;
+    if(!holding)return;
+    holding=false;boardEl.classList.remove('previewing');
+    var hl=boardEl.querySelector('.holdlinks');if(hl)hl.remove();
+    Array.prototype.forEach.call(boardEl.querySelectorAll('.fx'),function(e){e.classList.remove('fx','fx-self','fx-count');});
+    if(savedStatus){setStatus(savedStatus[0],savedStatus[1]);savedStatus=null;}
+  }
+  boardEl.addEventListener('pointerdown',function(ev){
+    var el=ev.target.closest('.tile');if(!el||busy||demoOn)return;
+    skipClick=false;clearTimeout(holdTimer);
+    var k=el.dataset.k;
+    holdTimer=setTimeout(function(){skipClick=true;showPreview(k);},240);
+  });
+  ['pointerup','pointercancel','pointerleave'].forEach(function(t){boardEl.addEventListener(t,clearPreview);});
+  boardEl.addEventListener('contextmenu',function(ev){ev.preventDefault();});
+
+  boardEl.addEventListener('click',function(ev){
+    if(skipClick){skipClick=false;return;}
+    var el=ev.target.closest('.tile');if(!el||busy)return;
+    if(demoOn){stopDemo();reset();return;}
+    var k=el.dataset.k;
+    if(canRemove(k)){removeTile(k,afterMove);}
+    else{
+      el.classList.remove('no');void el.offsetWidth;el.classList.add('no');flashSeen(k);
+      var o=tiles.get(k),have=cur(k).length;
+      setStatus('Bu '+KIND[o.type]+' taş '+o.lab+' istiyor, şu an '+have+' taş sayıyor. '+(have>o.lab?'Önce saydığı taşlardan birini al.':'Artık alınamaz; geri alman gerek.'));
+    }
+  });
+
+  function stopDemo(){demoId++;demoOn=false;btnWatch.textContent='Çözümü izle';btnTrap.textContent='Tuzağı göster';}
+  function beginDemo(btn){reset();demoOn=true;btn.textContent='Durdur';render();return ++demoId;}
+
+  async function playStep(k,id,cls,text,wait){
+    var el=elOf(k);if(el)el.classList.add(cls);
+    flashSeen(k);setStatus(text);
+    await sleep(wait);if(id!==demoId)return false;
+    await removeP(k);if(id!==demoId)return false;
+    await sleep(380);return id===demoId;
+  }
+
+  async function watch(){
+    if(demoOn){stopDemo();reset();return;}
+    var id=beginDemo(btnWatch);
+    setStatus('Çözüm gösterimi: kalın çerçeveli taş sıradaki hamle.');
+    await sleep(500);
+    for(var i=0;i<solution.length;i++){
+      if(id!==demoId)return;
+      var k=solution[i],o=tiles.get(k);
+      if(!(await playStep(k,id,'demo','Çözüm: "'+o.lab+'" yazan '+KIND[o.type]+' taş şu an '+cur(k).length+' taş sayıyor, alınabilir.',760)))return;
+    }
+    demoOn=false;btnWatch.textContent='Çözümü izle';
+    setStatus('Gösterim bitti. Şimdi sen dene.',true);
+    await sleep(1400);if(id===demoId)reset();
+  }
+
+  async function watchTrap(){
+    if(demoOn){stopDemo();reset();return;}
+    if(!info.first)return;
+    var id=beginDemo(btnTrap),T=info.first;
+    setStatus('Tuzak gösterimi: önce doğru hamleler, sonra yanlış olan.');
+    await sleep(500);
+    for(var i=0;i<T.step;i++){
+      if(id!==demoId)return;
+      var k=solution[i],o=tiles.get(k);
+      if(!(await playStep(k,id,'demo','Doğru hamle: "'+o.lab+'" yazan '+KIND[o.type]+' taş.',600)))return;
+    }
+    if(id!==demoId)return;
+    var t=tiles.get(T.key);
+    if(!(await playStep(T.key,id,'trapmark','Tuzak: kesikli çerçeveli "'+t.lab+'" taşı da alınabilir görünüyor. Alırsak ne oluyor?',2000)))return;
+    var d=deadText();
+    setStatus((d||'Kalan taşlar birbirini bekliyor, hiçbir sıra tahtayı temizlemiyor. ')+'Bu hamle çözümü kapattı.',true);
+    await sleep(3400);if(id!==demoId)return;
+    var h=history.pop();tiles.set(h[0],h[1]);
+    demoOn=false;btnTrap.textContent='Tuzağı göster';render(h[0]);
+    setStatus('Hamle geri alındı. Şimdi sen dene: çerçeveli taşlardan hangisi doğru?');
+  }
+
+  btnWatch.addEventListener('click',watch);
+  btnTrap.addEventListener('click',watchTrap);
+  btnUndo.addEventListener('click',function(){
+    if(busy||demoOn||!history.length)return;
+    var h=history.pop();tiles.set(h[0],h[1]);render(h[0]);afterMove();
+  });
+  btnRestart.addEventListener('click',function(){stopDemo();reset();});
+  btnNext.addEventListener('click',function(){load(levelNo+1);});
+  btnPrev.addEventListener('click',function(){if(levelNo>1)load(levelNo-1);});
+  chipsEl.addEventListener('click',function(ev){var c=ev.target.closest('.chip');if(c)load(+c.dataset.lv);});
+  $('skins').addEventListener('click',function(ev){var c=ev.target.closest('.chip');if(c)setSkin(c.dataset.skin);});
+  window.addEventListener('resize',drawLinks);
+  glowEl.addEventListener('change',function(){appEl.classList.toggle('glow-off',!glowEl.checked);});
+
+  window.__komsu={load:load,setSkin:setSkin,state:function(){return {level:levelNo,traps:info.traps,first:info.first,solution:solution.slice(),size:size,n:tiles.size};}};
+
+  setSkin(skin);
+  load(2);
+  setTimeout(function(){if(history.length===0&&!demoOn)watchTrap();},900);
+})();
+</script>

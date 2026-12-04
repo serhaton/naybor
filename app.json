@@ -1,0 +1,147 @@
+{
+  "expo": {
+    "name": "Naybors",
+    "slug": "naybor",
+    "scheme": "naybor",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#EAF2F7",
+    "platforms": [
+      "ios",
+      "android"
+    ],
+    "locales": {
+      "tr": "./locales/tr.json",
+      "en": "./locales/en.json"
+    },
+    "ios": {
+      "bundleIdentifier": "com.serhatonal.naybor",
+      "buildNumber": "2",
+      "supportsTablet": true,
+      "requireFullScreen": true,
+      "infoPlist": {
+        "CFBundleDevelopmentRegion": "en",
+        "CFBundleAllowMixedLocalizations": true,
+        "ITSAppUsesNonExemptEncryption": false
+      },
+      "appleTeamId": "UL2V6DD422",
+      "entitlements": {
+        "com.apple.developer.game-center": true
+      }
+    },
+    "android": {
+      "package": "com.serhatonal.naybor",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png",
+        "backgroundColor": "#5DB4EE"
+      },
+      "allowBackup": false,
+      "predictiveBackGestureEnabled": false,
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ]
+    },
+    "plugins": [
+      "expo-router",
+      "expo-status-bar",
+      [
+        "expo-font",
+        {
+          "ios": {
+            "fonts": [
+              "node_modules/@expo-google-fonts/baloo-2/600SemiBold/Baloo2_600SemiBold.ttf",
+              "node_modules/@expo-google-fonts/baloo-2/700Bold/Baloo2_700Bold.ttf",
+              "node_modules/@expo-google-fonts/baloo-2/800ExtraBold/Baloo2_800ExtraBold.ttf",
+              "node_modules/@expo-google-fonts/nunito/600SemiBold/Nunito_600SemiBold.ttf",
+              "node_modules/@expo-google-fonts/nunito/700Bold/Nunito_700Bold.ttf",
+              "node_modules/@expo-google-fonts/nunito/800ExtraBold/Nunito_800ExtraBold.ttf"
+            ]
+          },
+          "android": {
+            "fonts": [
+              "node_modules/@expo-google-fonts/baloo-2/600SemiBold/Baloo2_600SemiBold.ttf",
+              "node_modules/@expo-google-fonts/baloo-2/700Bold/Baloo2_700Bold.ttf",
+              "node_modules/@expo-google-fonts/baloo-2/800ExtraBold/Baloo2_800ExtraBold.ttf",
+              "node_modules/@expo-google-fonts/nunito/600SemiBold/Nunito_600SemiBold.ttf",
+              "node_modules/@expo-google-fonts/nunito/700Bold/Nunito_700Bold.ttf",
+              "node_modules/@expo-google-fonts/nunito/800ExtraBold/Nunito_800ExtraBold.ttf"
+            ]
+          }
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#EAF2F7",
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200,
+          "dark": {
+            "backgroundColor": "#0F1821"
+          }
+        }
+      ],
+      "expo-localization",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": false,
+          "enableBackgroundPlayback": false
+        }
+      ],
+      "expo-asset",
+      "./plugins/withKvsOnlyICloud",
+      "@nauverse/expo-cloud-settings",
+      [
+        "./plugins/withKvsOnlyICloud",
+        {
+          "pass": 2
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "extraProguardRules": "# AdMob, WorkManager'in eski bir surumunu getirir; R8 onun veritabani sinifinin kurucusunu siler ve uygulama acilista coker.\n-keep class * extends androidx.room.RoomDatabase { <init>(); }"
+          }
+        }
+      ],
+      "./plugins/withAndroidGameCategory",
+      "./plugins/withReleaseSigning",
+      [
+        "./plugins/withPlayGames",
+        {
+          "projectId": ""
+        }
+      ],
+      "expo-iap",
+      [
+        "react-native-google-mobile-ads",
+        {
+          "iosAppId": "ca-app-pub-4475107857161348~7593057042",
+          "androidAppId": "ca-app-pub-3940256099942544~3347511713",
+          "delayAppMeasurementInit": true,
+          "userTrackingUsageDescription": "This lets the ads you see be more relevant. The game works the same either way.",
+          "skAdNetworkItems": [
+            "cstr6suwn9.skadnetwork"
+          ]
+        }
+      ],
+      [
+        "expo-tracking-transparency",
+        {
+          "userTrackingPermission": "This lets the ads you see be more relevant. The game works the same either way."
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

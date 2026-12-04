@@ -1,0 +1,1030 @@
+/**
+ * Oyun ekranı: kampanya seviyeleri, Günün Bulmacası ve Sonsuz mod aynı ekranı
+ * kullanır. Tahta + üst bilgi + alt düğmeler; tanışma kartı, çıkmaz, ipucu,
+ * duraklatma ve seviye sonu pencereleri burada yönetilir.
+ *
+ * Reklam kuralları: "Baştan" her zaman anında ve reklamsızdır. Ödüllü reklamlar
+ * yalnızca oyuncu isterse açılır. Geçiş reklamı yalnızca başarıyla biten bir
+ * seviyeden "Sonraki"ye geçerken, kural tutuyorsa gösterilir (services/ads.ts).
+ */
+import { router } from 'expo-router';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { BackHandler, Share, View, type LayoutChangeEvent } from 'react-native';
+import Animated, { FadeIn, FadeOut, ZoomIn, useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
+
+import { Board } from '@/components/board/Board';
+import { AdBanner } from '@/components/game/AdBanner';
+import { Confetti } from '@/components/game/Confetti';
+import { ControlButton } from '@/components/game/ControlButton';
+import { HowToSheet } from '@/components/game/HowToSheet';
+import { MeetCard } from '@/components/game/MeetCard';
+import { TipBubble } from '@/components/game/TipBubble';
+import { AppText, BigButton, Icon, IconButton, Screen, Sheet, Stars } from '@/components/ui';
+import { DEV_TOOLS, SCREENSHOT_MODE, SITE_URL } from '@/config';
+import { isBigLevel } from '@/data/levels';
+import { hasNoAds } from '@/data/products';
+import { HELP, LEVEL_COUNT, TUTORIAL_LEVELS, compile, countOf, createSolver, finalScore, readyMask, worldOf, type EndlessDifficulty, type Kind, type Level, type Tile } from '@/engine';
+import { dailyStreak, shareText } from '@/game/daily';
+import { markSecondTry, secondTryUsed } from '@/game/dailyLocal';
+import { applyHint, canUndo, grantUndos, remaining, rescue, startSession, starsOf, tapBit, undo, type Session } from '@/game/session';
+import { HOLD_LEVEL, POINTER_LEVELS, nearCharacterIntro, tipFor, unmetKinds } from '@/game/tips';
+import { useTranslation, type TranslationKey } from '@/i18n';
+import { ads } from '@/services/ads';
+import { audio } from '@/services/audio';
+import { todayKey } from '@/services/clock';
+import { devDriver, useDevDriver } from '@/services/devDriver';
+import { haptics } from '@/services/haptics';
+import { music } from '@/services/music';
+import { review } from '@/services/review';
+import { useStore } from '@/services/store';
+import { progress } from '@/store/progress';
+import { earlyWarningOn, freeHintsLeft, useSettings } from '@/store/settings';
+import { radius, s, shadow, spacing, useTheme, worldTints } from '@/theme';
+
+export interface GameDemo {
+  /** Bilinen çözümden bu kadar hamle oynanmış halde açılır. */
+  moves?: number;
+  /** Bu karakter incelenir halde durur (tiles dizini). */
+  inspect?: number;
+  /** Seviye sonu kartı açık gelir. */
+  complete?: boolean;
+  /** Bu türün tanışma kartı açık gelir. */
+  meet?: Kind;
+}
+
+export interface GameScreenProps {
+  mode: 'campaign' | 'daily' | 'endless';
+  level: Level;
+  /** Kampanya: seviye numarası. */
+  levelId?: number;
+  /** Günün Bulmacası: tarih. */
+  dateKey?: string;
+  /** Günün Bulmacası çözüldükten sonra yeniden bakma: sonuç kaydedilmez. */
+  practice?: boolean;
+  difficulty?: EndlessDifficulty;
+  /** Sonsuz mod: "Bir tane daha". */
+  onAnother?: () => void;
+  demo?: GameDemo;
+}
+
+type SheetName = 'none' | 'meet' | 'pause' | 'howto' | 'hint' | 'undo' | 'stuck' | 'second' | 'complete';
+
+interface Outcome {
+  stars: 1 | 2 | 3;
+  score: number;
+  best: boolean;
+  doubled: boolean;
+  streak: number;
+}
+
+/** Şimdiki zaman (ms). */
+const clock = (): number => Date.now();
+
+const MESSAGE_MS = 3600;
+const SOLVER_BUDGET = 200_000;
+
+function demoSession(session: Session, level: Level, c: ReturnType<typeof compile>, moves: number): Session {
+  let current = session;
+  let now = 1000;
+  for (const tileIndex of level.solution.slice(0, moves)) {
+    current = tapBit(current, c, c.bitOf[tileIndex] as number, now).session;
+    now += 900;
+  }
+  return current;
+}
+
+export function GameScreen({ mode, level, levelId = 0, dateKey = '', practice = false, difficulty, onAnother, demo }: GameScreenProps) {
+  const { t, language } = useTranslation();
+  const { colors, isDark } = useTheme();
+  const settings = useSettings();
+  const noAds = hasNoAds(useStore((state) => state.entitlements));
+
+  const compiled = useMemo(() => compile(level), [level]);
+  const solver = useMemo(() => createSolver(compiled, SOLVER_BUDGET), [compiled]);
+  const tutorial = mode === 'campaign' && levelId <= TUTORIAL_LEVELS;
+  const world = mode === 'campaign' ? worldOf(levelId) : 0;
+  const rules = useMemo(
+    () => ({
+      unlimitedUndo: (mode === 'campaign' && levelId <= HELP.unlimitedUndoUntil) || practice,
+      freeUndos: HELP.freeUndosPerLevel,
+    }),
+    [mode, levelId, practice],
+  );
+
+  const [session, setSession] = useState<Session>(() => {
+    const fresh = startSession(compiled, rules);
+    return demo?.moves ? demoSession(fresh, level, compiled, demo.moves) : fresh;
+  });
+  const [attempt, setAttempt] = useState(0);
+  const [sheet, setSheet] = useState<SheetName>(demo?.complete ? 'complete' : 'none');
+  const [meetQueue, setMeetQueue] = useState<Kind[]>(() => {
+    if (demo?.meet) return [demo.meet];
+    if (demo) return [];
+    const unmet = unmetKinds(level, progress.get().met);
+    // Bobo introda tanıtıldı: kartsız albüme girer.
+    return unmet.filter((kind) => kind !== 'bobo');
+  });
+  const [inspected, setInspected] = useState<number | null>(demo?.inspect ?? null);
+  const [message, setMessage] = useState<{
+    text: string;
+    tone: 'info' | 'warn';
+  } | null>(null);
+  const [shake, setShake] = useState<{ tile: number; serial: number } | null>(null);
+  const [warn, setWarn] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [outcome, setOutcome] = useState<Outcome | null>(
+    demo?.complete
+      ? {
+          stars: 3,
+          score: finalScore(session.points, 3, false),
+          best: false,
+          doubled: false,
+          streak: 0,
+        }
+      : null,
+  );
+  const [area, setArea] = useState({ width: 0, height: 0 });
+  const [inspectedOnce, setInspectedOnce] = useState(false);
+
+  const startedAt = useRef(0);
+  const finished = useRef(false);
+  const rewardedShown = useRef(false);
+  const messageTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const leaving = useRef(false);
+
+  // Bobo albüme sessizce girer; reklamlar öğretici bittikten sonra, tanışma seviyelerinin dışında başlar.
+  useEffect(() => {
+    if (demo) return;
+    if (level.tiles.some((tile) => tile.kind === 'bobo')) progress.meet('bobo');
+    if (mode !== 'campaign' || (levelId >= 10 && !nearCharacterIntro(levelId))) ads.maybeStart(Object.keys(progress.get().stars).length);
+  }, [demo, level, levelId, mode]);
+
+  useEffect(() => music.play(mode === 'daily' ? 'daily' : 'play'), [mode]);
+  useEffect(() => {
+    startedAt.current = clock();
+  }, []);
+
+  const say = (text: string, tone: 'info' | 'warn' = 'info') => {
+    if (messageTimer.current) clearTimeout(messageTimer.current);
+    setMessage({ text, tone });
+    messageTimer.current = setTimeout(() => setMessage(null), MESSAGE_MS);
+  };
+  useEffect(
+    () => () => {
+      if (messageTimer.current) clearTimeout(messageTimer.current);
+    },
+    [],
+  );
+
+  // Çıkmaz penceresi yalnızca durum gerçekten çıkmazken görünür (geri alınca kendiliğinden kapanır).
+  const activeSheet: SheetName = meetQueue.length > 0 ? 'meet' : sheet === 'stuck' && session.status !== 'stuck' ? 'none' : sheet;
+  const playing = session.status === 'playing' && activeSheet === 'none';
+  const warningOn = !tutorial && earlyWarningOn(settings.earlyWarning, mode === 'campaign' ? world : 9);
+  const dayKey = todayKey();
+  const hintsPerDay = noAds ? HELP.freeHintsPerDayNoAds : HELP.freeHintsPerDay;
+  const freeHints = freeHintsLeft(settings, dayKey, hintsPerDay);
+  const tiles = level.tiles;
+  const nameOf = (kind: Kind) => t(`kind.${kind}` as TranslationKey);
+
+  // --- Hamle sonrası: kazanma, çıkmaz, erken uyarı ---
+  useEffect(() => {
+    if (demo) return;
+    if (session.status === 'won') {
+      if (finished.current) return;
+      finished.current = true;
+      const stars = starsOf(session);
+      const score = finalScore(session.points, stars, false);
+      let best = false;
+      let streak = 0;
+      if (!practice) {
+        progress.addHome(tiles.filter((tile) => tile.kind !== 'kaya').map((tile) => tile.kind));
+        progress.noteCombo(session.maxCombo);
+      }
+      if (mode === 'campaign') {
+        const result = progress.completeLevel({
+          levelId,
+          stars,
+          score,
+          noUndo: session.undosUsed === 0,
+          durationMs: clock() - startedAt.current,
+          restarts: attempt,
+        });
+        best = result.improved && !result.firstTime;
+      } else if (mode === 'daily' && !practice) {
+        progress.completeDaily(dateKey, {
+          stars,
+          score,
+          trail: session.trail,
+          tries: secondTryUsed(dateKey) ? 2 : 1,
+        });
+        streak = dailyStreak(progress.get().daily, dateKey);
+      } else if (mode === 'endless') {
+        progress.completeEndless();
+      }
+      setOutcome({ stars, score, best, doubled: false, streak });
+      const timer = setTimeout(() => {
+        audio.play(mode === 'campaign' && isBigLevel(levelId) ? 'bigwin' : 'win');
+        haptics.success();
+        setSheet('complete');
+      }, 620);
+      return () => clearTimeout(timer);
+    }
+    if (session.status === 'stuck') {
+      audio.play('sulk');
+      haptics.nope();
+      const timer = setTimeout(() => {
+        audio.play('stuck');
+        setSheet('stuck');
+      }, 760);
+      return () => clearTimeout(timer);
+    }
+    setWarn(false);
+    if (!warningOn || session.history.length === 0) return;
+    // Çözücü ağır olabilir: çıkış animasyonu başladıktan sonra sorulur.
+    const timer = setTimeout(() => {
+      if (solver.solvable(session.present) === false) {
+        setWarn(true);
+        haptics.bump();
+        say(t('game.warning'), 'warn');
+      }
+    }, 90);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session.present, session.status]);
+
+  // --- Dokunma ve inceleme ---
+  const onTap = (tileIndex: number) => {
+    if (session.status !== 'playing') return;
+    const tile = tiles[tileIndex] as Tile;
+    const bit = compiled.bitOf[tileIndex] as number;
+    if (bit < 0) {
+      setShake((previous) => ({
+        tile: tileIndex,
+        serial: (previous?.serial ?? 0) + 1,
+      }));
+      say(t('game.inspect.rock'));
+      return;
+    }
+    const { session: next, result } = tapBit(session, compiled, bit, clock());
+    if (result === 'removed') {
+      audio.pop(next.combo);
+      haptics.tap();
+      setSession(next);
+      setMessage(null);
+      return;
+    }
+    if (result === 'crowded') {
+      const count = countOf(compiled, bit, session.present);
+      audio.play('nope');
+      haptics.nope();
+      setShake((previous) => ({
+        tile: tileIndex,
+        serial: (previous?.serial ?? 0) + 1,
+      }));
+      say(
+        t('game.notReady.crowded', {
+          name: nameOf(tile.kind),
+          want: tile.want,
+          count,
+          extra: count - tile.want,
+        }),
+      );
+    }
+  };
+
+  const onInspect = (tileIndex: number | null) => {
+    if (demo?.inspect !== undefined) return;
+    setInspected(tileIndex);
+    if (tileIndex === null) return;
+    audio.play('inspect');
+    haptics.select();
+    setInspectedOnce(true);
+    progress.noteInspect();
+  };
+
+  const inspectText = (() => {
+    if (inspected === null) return null;
+    const tile = tiles[inspected] as Tile;
+    const bit = compiled.bitOf[inspected] as number;
+    if (bit < 0) return t('game.inspect.rock');
+    const count = countOf(compiled, bit, session.present);
+    const params = {
+      name: nameOf(tile.kind),
+      want: tile.want,
+      count,
+      extra: count - tile.want,
+    };
+    if (count === tile.want) return t('game.inspect.ready', params);
+    return count > tile.want ? t('game.inspect.crowded', params) : t('game.inspect.locked', params);
+  })();
+
+  // --- Ödüllü reklam (yalnızca oyuncu isterse) ---
+  const watch = async (onEarned: () => void, consolation: boolean) => {
+    if (busy) return;
+    setBusy(true);
+    const result = await ads.showRewarded();
+    setBusy(false);
+    if (result !== 'unavailable') rewardedShown.current = true;
+    if (result === 'earned') {
+      onEarned();
+    } else if (result === 'unavailable') {
+      // Dürüst yanıt: reklam yok. Sınırlı geri alma varsa küçük bir teselli verilir.
+      if (consolation && session.undosLeft !== Infinity) {
+        setSession((current) => grantUndos(current, HELP.consolationUndos));
+        say(`${t('game.ad.unavailable')} ${t('game.ad.consolation')}`);
+      } else {
+        say(t('game.ad.unavailable'));
+      }
+    } else {
+      say(t('game.ad.closed'));
+    }
+  };
+
+  // --- Geri al / ipucu / baştan / kurtar ---
+  const doUndo = () => {
+    setSession((current) => undo(current, compiled));
+    audio.play('undo');
+    haptics.select();
+    setSheet('none');
+    setMessage(null);
+  };
+
+  const onUndo = () => {
+    if (!canUndo(session)) return;
+    if (session.undosLeft <= 0) {
+      setSheet('undo');
+      return;
+    }
+    doUndo();
+  };
+
+  const moreUndos = () => {
+    void watch(() => {
+      setSession((current) => undo(grantUndos(current, HELP.undosPerAd), compiled));
+      audio.play('undo');
+      setSheet('none');
+    }, true).then(() => setSheet((current) => (current === 'undo' ? 'none' : current)));
+  };
+
+  const onHint = () => {
+    if (session.status !== 'playing') return;
+    if (solver.hint(session.present) < 0) {
+      say(t('game.hintUnsolvable'), 'warn');
+      setWarn(true);
+      return;
+    }
+    // Hakkı varsa sormadan verir; yalnızca ücretsiz hak bittiyse reklam için sorar.
+    if (tutorial) {
+      giveHint();
+    } else if (freeHints > 0) {
+      settings.spendHint(dayKey);
+      giveHint();
+    } else {
+      setSheet('hint');
+    }
+  };
+
+  const giveHint = () => {
+    setSession((current) => applyHint(current, solver));
+    audio.play('hint');
+    haptics.select();
+    say(t('game.hintShown'));
+  };
+
+  const confirmHint = () => {
+    setSheet('none');
+    void watch(giveHint, true);
+  };
+
+  const restart = () => {
+    finished.current = false;
+    startedAt.current = clock();
+    setSession(startSession(compiled, rules));
+    setAttempt((value) => value + 1);
+    setOutcome(null);
+    setWarn(false);
+    setMessage(null);
+    setSheet('none');
+    audio.play('undo');
+  };
+
+  const dailyLocked = mode === 'daily' && !practice;
+  const onRestart = () => {
+    if (!dailyLocked) {
+      restart();
+      return;
+    }
+    if (secondTryUsed(dateKey)) say(t('stuck.dailyOver'), 'warn');
+    else setSheet('second');
+  };
+
+  const secondTry = () => {
+    void watch(() => {
+      markSecondTry(dateKey);
+      restart();
+    }, false);
+  };
+
+  const onRescue = () => {
+    void watch(() => {
+      setSession((current) => rescue(current, compiled, solver));
+      audio.play('rescue');
+      haptics.success();
+      setSheet('none');
+    }, true);
+  };
+
+  // --- Çıkış ve sonraki ---
+  const leave = (to: 'home' | 'map' | 'daily' | 'endless') => {
+    if (leaving.current) return;
+    leaving.current = true;
+    // Günün Bulmacası'nda seri büyüdüyse (kural tutuyorsa) puanlama penceresi istenir.
+    if (mode === 'daily' && !practice && outcome && outcome.streak > 0) void review.maybeAsk({ type: 'streak', days: outcome.streak });
+    router.dismissTo(to === 'home' ? '/' : to === 'map' ? '/map' : to === 'daily' ? '/daily' : '/endless');
+  };
+
+  const onNext = async () => {
+    if (leaving.current || !outcome) return;
+    leaving.current = true;
+    setBusy(true);
+    // Önce (kural tutuyorsa) puanlama penceresi; istendiyse araya reklam girmez.
+    const asked = await review.maybeAsk({
+      type: 'level',
+      levelNumber: levelId,
+      stars: outcome.stars,
+    });
+    await ads.afterLevel({
+      levelNumber: levelId,
+      rewardedJustShown: rewardedShown.current,
+      nearCharacterIntro: nearCharacterIntro(levelId),
+      reviewAsked: asked,
+    });
+    if (levelId >= LEVEL_COUNT) router.dismissTo('/');
+    else router.replace(`/level/${levelId + 1}`);
+  };
+
+  const onDouble = () => {
+    if (!outcome || outcome.doubled) return;
+    void watch(() => {
+      const score = outcome.score * 2;
+      if (mode === 'campaign')
+        progress.completeLevel({
+          levelId,
+          stars: outcome.stars,
+          score,
+          noUndo: false,
+          durationMs: Number.MAX_SAFE_INTEGER,
+          restarts: 0,
+        });
+      else if (mode === 'daily' && !practice)
+        progress.completeDaily(dateKey, {
+          stars: outcome.stars,
+          score,
+          trail: session.trail,
+          tries: secondTryUsed(dateKey) ? 2 : 1,
+        });
+      audio.play('coin');
+      haptics.success();
+      setOutcome({ ...outcome, score, doubled: true });
+    }, false);
+  };
+
+  const onShare = () => {
+    if (!outcome) return;
+    const message = shareText({
+      title: t('daily.share.title'),
+      dateKey,
+      result: {
+        stars: outcome.stars,
+        score: outcome.score,
+        trail: session.trail,
+        tries: 1,
+      },
+      streak: outcome.streak,
+      streakLabel: t('daily.days'),
+      url: `${SITE_URL}/${language}/`,
+    });
+    Share.share({ message }).catch(() => {});
+  };
+
+  // Geliştirici sürücüsü (yalnızca geliştirme): seviyeyi kendi kendine oynar ve sonrakine geçer.
+  const autoplay = useDevDriver((state) => state.autoplay);
+  useEffect(() => {
+    if (!DEV_TOOLS || !autoplay || demo || mode !== 'campaign') return;
+    const timer = setTimeout(
+      () => {
+        if (activeSheet === 'meet') {
+          progress.meet(meetQueue[0] as Kind);
+          setMeetQueue((queue) => queue.slice(1));
+        } else if (activeSheet === 'complete') {
+          devDriver.noteFinished(levelId);
+          if (levelId < autoplay.to && levelId < LEVEL_COUNT) router.replace(`/level/${levelId + 1}`);
+          else devDriver.stop();
+        } else if (session.status === 'playing' && activeSheet === 'none') {
+          const bit = solver.hint(session.present);
+          if (bit >= 0) onTap(compiled.tileOf[bit] as number);
+        }
+      },
+      activeSheet === 'none' ? autoplay.stepMs : 500,
+    );
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoplay, activeSheet, session.present, session.status, meetQueue.length]);
+
+  // Android geri tuşu: önce açık pencereyi kapatır, yoksa duraklatır.
+  useEffect(() => {
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (activeSheet === 'pause' || activeSheet === 'howto' || activeSheet === 'hint' || activeSheet === 'undo' || activeSheet === 'second') {
+        setSheet('none');
+        return true;
+      }
+      if (activeSheet === 'none') {
+        setSheet('pause');
+        return true;
+      }
+      return activeSheet === 'meet';
+    });
+    return () => subscription.remove();
+  }, [activeSheet]);
+
+  // --- Görünüm ---
+  const tint = mode === 'campaign' ? (isDark ? worldTints[world - 1]?.dark : worldTints[world - 1]?.light) : undefined;
+  const title = mode === 'campaign' ? t('common.level', { n: levelId }) : mode === 'daily' ? t('game.daily') : t('game.endless');
+  const subtitle = mode === 'campaign' ? t(`world.${world}` as TranslationKey) : mode === 'endless' && difficulty ? t(`endless.${difficulty}` as TranslationKey) : '';
+  const tipKey = mode === 'campaign' ? tipFor(levelId) : null;
+  const left = remaining(session);
+
+  const pointer = (() => {
+    if (mode !== 'campaign' || !playing || demo || inspected !== null) return null;
+    if (levelId <= POINTER_LEVELS) {
+      const bit = solver.hint(session.present);
+      return bit >= 0 ? { tile: compiled.tileOf[bit] as number } : null;
+    }
+    if (levelId === HOLD_LEVEL && !inspectedOnce) {
+      const ready = readyMask(compiled, session.present);
+      for (let bit = 0; bit < compiled.n; bit++) {
+        if (session.present & (1 << bit) && !(ready & (1 << bit))) return { tile: compiled.tileOf[bit] as number, hold: true };
+      }
+    }
+    return null;
+  })();
+
+  const onLayout = (event: LayoutChangeEvent) => {
+    const { width, height } = event.nativeEvent.layout;
+    setArea((current) => (Math.abs(current.width - width) < 1 && Math.abs(current.height - height) < 1 ? current : { width, height }));
+  };
+
+  const line = inspectText ?? message?.text ?? (warn ? t('game.warning') : null);
+  const lineTone = inspectText ? 'info' : message ? message.tone : 'warn';
+  const undoBadge = session.undosLeft === Infinity ? '∞' : String(session.undosLeft);
+  const outOfUndos = session.undosLeft <= 0;
+  const secondUsed = dailyLocked && secondTryUsed(dateKey);
+
+  const overlay = (
+    <>
+      {activeSheet === 'meet' ? (
+        <MeetCard
+          key={meetQueue[0]}
+          kind={meetQueue[0] as Kind}
+          onDone={() => {
+            if (!demo) progress.meet(meetQueue[0] as Kind);
+            setMeetQueue((queue) => queue.slice(1));
+          }}
+        />
+      ) : null}
+
+      {activeSheet === 'pause' ? (
+        <Sheet onDismiss={() => setSheet('none')}>
+          <AppText variant="title" center accessibilityRole="header">
+            {t('pause.title')}
+          </AppText>
+          <BigButton label={t('pause.resume')} icon="play" onPress={() => setSheet('none')} />
+          <BigButton label={t('pause.restart')} icon="restart" tone="secondary" onPress={onRestart} />
+          <BigButton label={t('pause.howTo')} icon="info" tone="secondary" onPress={() => setSheet('howto')} />
+          {mode === 'campaign' ? <BigButton label={t('pause.map')} icon="map" tone="secondary" onPress={() => leave('map')} /> : null}
+          <BigButton label={t('pause.home')} icon="home" tone="ghost" compact onPress={() => leave('home')} />
+        </Sheet>
+      ) : null}
+
+      {activeSheet === 'howto' ? <HowToSheet onClose={() => setSheet('none')} /> : null}
+
+      {activeSheet === 'hint' ? (
+        <Sheet onDismiss={() => setSheet('none')}>
+          <View style={{ alignItems: 'center' }}>
+            <Icon name="hint" size={44} color={colors.star} />
+          </View>
+          <AppText variant="title" center accessibilityRole="header">
+            {t('game.hint.title')}
+          </AppText>
+          <AppText variant="body" color={colors.muted} center>
+            {t('game.hint.body')}
+          </AppText>
+          <BigButton label={t('game.hint.watch')} icon="film" busy={busy} onPress={confirmHint} testID="hint-watch" />
+          <BigButton label={t('common.cancel')} tone="ghost" compact onPress={() => setSheet('none')} />
+        </Sheet>
+      ) : null}
+
+      {activeSheet === 'undo' ? (
+        <Sheet onDismiss={() => setSheet('none')}>
+          <AppText variant="title" center accessibilityRole="header">
+            {t('game.undo.title')}
+          </AppText>
+          <AppText variant="body" color={colors.muted} center>
+            {t('game.undo.body')}
+          </AppText>
+          <BigButton label={t('game.undo.more')} sublabel={t('game.undo.watch')} icon="film" busy={busy} onPress={moreUndos} />
+          <BigButton label={t('game.restart')} icon="restart" tone="secondary" onPress={onRestart} />
+          <BigButton label={t('common.cancel')} tone="ghost" compact onPress={() => setSheet('none')} />
+        </Sheet>
+      ) : null}
+
+      {activeSheet === 'second' ? (
+        <Sheet onDismiss={() => setSheet('none')}>
+          <AppText variant="title" center accessibilityRole="header">
+            {t('stuck.secondTry')}
+          </AppText>
+          <AppText variant="body" color={colors.muted} center>
+            {t('stuck.secondTryHint')}
+          </AppText>
+          <BigButton label={t('stuck.secondTry')} icon="film" busy={busy} onPress={secondTry} />
+          <BigButton label={t('common.cancel')} tone="ghost" compact onPress={() => setSheet(session.status === 'stuck' ? 'stuck' : 'none')} />
+        </Sheet>
+      ) : null}
+
+      {activeSheet === 'stuck' ? (
+        <Sheet position="bottom" dim={false} testID="stuck-sheet">
+          <AppText variant="heading" center accessibilityRole="header">
+            {t(session.stuckReason === 'blocked' ? 'stuck.title.blocked' : 'stuck.title.locked')}
+          </AppText>
+          {left <= Math.max(3, Math.floor(compiled.n / 4)) ? (
+            <AppText variant="label" color={colors.accent} center>
+              {left === 1 ? t('stuck.one') : t('stuck.almost', { n: left })}
+            </AppText>
+          ) : null}
+          <AppText variant="caption" color={colors.muted} center>
+            {t(session.stuckReason === 'blocked' ? 'stuck.body.blocked' : 'stuck.body.locked')}
+          </AppText>
+          <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+            <ControlButton
+              icon="undo"
+              label={outOfUndos ? t('game.undo.more') : t('stuck.undo')}
+              badge={outOfUndos ? undefined : undoBadge}
+              badgeIcon={outOfUndos ? 'film' : undefined}
+              pulse
+              onPress={outOfUndos ? moreUndos : doUndo}
+              disabled={busy}
+              testID="stuck-undo"
+            />
+            <ControlButton icon="rescue" label={t('stuck.rescue')} badgeIcon="film" hint={t('stuck.rescueHint')} onPress={onRescue} disabled={busy} />
+            {secondUsed ? null : (
+              <ControlButton
+                icon="restart"
+                label={dailyLocked ? t('stuck.secondTry') : t('stuck.restart')}
+                badgeIcon={dailyLocked ? 'film' : undefined}
+                onPress={onRestart}
+                disabled={busy}
+                testID="stuck-restart"
+              />
+            )}
+          </View>
+          <AppText variant="caption" color={colors.muted} center>
+            {secondUsed ? t('stuck.dailyOver') : t('stuck.rescueHint')}
+          </AppText>
+          {message ? (
+            <AppText variant="caption" color={colors.accent} center accessibilityLiveRegion="polite">
+              {message.text}
+            </AppText>
+          ) : null}
+        </Sheet>
+      ) : null}
+
+      {activeSheet === 'complete' && outcome ? (
+        <>
+          {SCREENSHOT_MODE && !demo ? null : <Confetti seed={levelId + attempt + 1} />}
+          <CompleteSheet
+            mode={mode}
+            levelId={levelId}
+            outcome={outcome}
+            busy={busy}
+            practice={practice}
+            canDouble={!tutorial && !practice && mode !== 'endless' && !demo}
+            message={message?.text ?? null}
+            onDouble={onDouble}
+            onNext={() => void onNext()}
+            onReplay={restart}
+            onShare={onShare}
+            onAnother={onAnother}
+            onLeave={leave}
+          />
+        </>
+      ) : null}
+    </>
+  );
+
+  return (
+    <Screen
+      tint={tint}
+      overlay={overlay}
+      footer={mode === 'campaign' || mode === 'endless' || mode === 'daily' ? <AdBanner place="game" levelNumber={mode === 'campaign' ? levelId : undefined} /> : null}
+    >
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+        <IconButton icon="pause" label={t('game.pause')} onPress={() => setSheet('pause')} />
+        <View style={{ flex: 1 }}>
+          <AppText variant="heading" numberOfLines={1} accessibilityRole="header">
+            {title}
+          </AppText>
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: spacing.sm,
+            }}
+          >
+            {subtitle ? (
+              <AppText variant="caption" color={colors.muted} numberOfLines={1} style={{ flexShrink: 1 }}>
+                {subtitle}
+              </AppText>
+            ) : null}
+            <Stars count={starsOf(session)} size={14} />
+          </View>
+        </View>
+        <ScorePill
+          points={session.points}
+          combo={session.combo}
+          serial={session.lastGain?.serial ?? 0}
+          label={t('game.score')}
+          comboLabel={session.combo >= 2 ? t('game.combo', { n: session.combo }) : null}
+        />
+      </View>
+
+      <View
+        style={{
+          minHeight: s(tipKey ? 76 : 8),
+          justifyContent: 'center',
+          marginTop: spacing.sm,
+        }}
+      >
+        {tipKey ? <TipBubble text={t(tipKey)} kind={tiles.find((tile) => tile.kind !== 'bobo' && tile.kind !== 'kaya')?.kind ?? 'bobo'} /> : null}
+      </View>
+
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }} onLayout={onLayout}>
+        {area.width > 0 ? (
+          <Board
+            compiled={compiled}
+            present={session.present}
+            width={area.width}
+            height={area.height}
+            showReady={settings.showReady}
+            hintBit={session.hintBit}
+            inspected={inspected}
+            onTap={onTap}
+            onInspect={onInspect}
+            shake={shake}
+            pointer={pointer}
+            disabled={activeSheet !== 'none' && activeSheet !== 'stuck'}
+            appearKey={attempt}
+          />
+        ) : null}
+      </View>
+
+      <View
+        style={{
+          minHeight: s(58),
+          justifyContent: 'center',
+          paddingVertical: spacing.xs,
+        }}
+      >
+        {line ? (
+          <Animated.View
+            key={line}
+            entering={FadeIn.duration(140)}
+            exiting={FadeOut.duration(100)}
+            style={[
+              {
+                backgroundColor: lineTone === 'warn' ? `${colors.accent}22` : colors.surface,
+                borderRadius: radius.md,
+                paddingVertical: spacing.sm,
+                paddingHorizontal: spacing.md,
+              },
+              lineTone === 'warn' ? { borderWidth: s(2), borderColor: colors.accent } : shadow.card,
+            ]}
+          >
+            <AppText variant="label" center accessibilityLiveRegion="polite" color={colors.ink}>
+              {line}
+            </AppText>
+          </Animated.View>
+        ) : (
+          <AppText variant="caption" color={colors.muted} center>
+            {t('game.left', { n: left })}
+          </AppText>
+        )}
+      </View>
+
+      <View
+        style={{
+          flexDirection: 'row',
+          gap: spacing.md,
+          paddingTop: spacing.sm,
+        }}
+      >
+        <ControlButton
+          icon="undo"
+          label={t('game.undo')}
+          badge={outOfUndos ? undefined : undoBadge}
+          badgeIcon={outOfUndos ? 'film' : undefined}
+          onPress={onUndo}
+          disabled={!canUndo(session)}
+          pulse={warn && canUndo(session)}
+          testID="undo"
+        />
+        <ControlButton
+          icon="hint"
+          label={t('game.hint')}
+          badge={tutorial ? '∞' : freeHints > 0 ? String(freeHints) : undefined}
+          badgeIcon={!tutorial && freeHints === 0 ? 'film' : undefined}
+          onPress={onHint}
+          disabled={session.status !== 'playing'}
+          testID="hint"
+        />
+        <ControlButton icon="restart" label={t('game.restart')} onPress={onRestart} disabled={session.history.length === 0 && attempt === 0 && session.status === 'playing'} testID="restart" />
+      </View>
+    </Screen>
+  );
+}
+
+/** Puan ve seri çarpanı: hamle geldikçe hafifçe zıplar. */
+function ScorePill({ points, combo, serial, label, comboLabel }: { points: number; combo: number; serial: number; label: string; comboLabel: string | null }) {
+  const { colors } = useTheme();
+  const scale = useSharedValue(1);
+  useEffect(() => {
+    if (serial > 0) scale.set(withSequence(withTiming(1.16, { duration: 90 }), withSpring(1, { damping: 10, stiffness: 300 })));
+  }, [serial, scale]);
+  const style = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
+  return (
+    <View style={{ alignItems: 'flex-end', gap: s(2) }}>
+      <Animated.View style={[{ backgroundColor: colors.surface, borderRadius: radius.pill, paddingHorizontal: spacing.md, paddingVertical: s(2), minWidth: s(74), alignItems: 'center' }, shadow.card, style]} accessible accessibilityLabel={`${label}: ${points}`}>
+        <AppText variant="heading">{points}</AppText>
+      </Animated.View>
+      {/* Seri rozeti puanın altında durur; yokken de yer tutar ki üst satır oynamasın. */}
+      <View style={{ height: s(20), justifyContent: 'center' }}>
+        {comboLabel ? (
+          <Animated.View key={combo} entering={ZoomIn.springify().damping(11)} style={{ backgroundColor: colors.primary, borderRadius: radius.pill, paddingHorizontal: spacing.sm }}>
+            <AppText variant="caption" color={colors.onPrimary} numberOfLines={1}>
+              {comboLabel}
+            </AppText>
+          </Animated.View>
+        ) : null}
+      </View>
+    </View>
+  );
+}
+
+/** Seviye sonu kartı: yıldızlar tek tek gelir, puan yazılır, sonraki adım seçilir. */
+function CompleteSheet({
+  mode,
+  levelId,
+  outcome,
+  busy,
+  practice,
+  canDouble,
+  message,
+  onDouble,
+  onNext,
+  onReplay,
+  onShare,
+  onAnother,
+  onLeave,
+}: {
+  mode: GameScreenProps['mode'];
+  levelId: number;
+  outcome: Outcome;
+  busy: boolean;
+  practice: boolean;
+  canDouble: boolean;
+  message: string | null;
+  onDouble: () => void;
+  onNext: () => void;
+  onReplay: () => void;
+  onShare: () => void;
+  onAnother?: () => void;
+  onLeave: (to: 'home' | 'map' | 'daily' | 'endless') => void;
+}) {
+  const { t } = useTranslation();
+  const { colors } = useTheme();
+  const [shown, setShown] = useState(SCREENSHOT_MODE ? outcome.stars : 0);
+
+  useEffect(() => {
+    if (shown >= outcome.stars) return;
+    const timer = setTimeout(
+      () => {
+        audio.star(shown + 1);
+        setShown(shown + 1);
+      },
+      shown === 0 ? 420 : 330,
+    );
+    return () => clearTimeout(timer);
+  }, [shown, outcome.stars]);
+
+  const worldDone = mode === 'campaign' && levelId % 40 === 0;
+  const title =
+    mode === 'campaign' && levelId >= LEVEL_COUNT
+      ? t('complete.all')
+      : worldDone
+        ? t('complete.world', {
+            world: t(`world.${worldOf(levelId)}` as TranslationKey),
+          })
+        : mode === 'campaign' && isBigLevel(levelId)
+          ? t('complete.big')
+          : mode === 'daily'
+            ? t('daily.done')
+            : t(`complete.title.${outcome.stars}` as TranslationKey);
+
+  return (
+    <Sheet testID="complete-sheet">
+      <AppText variant="title" center accessibilityRole="header">
+        {title}
+      </AppText>
+      <View
+        style={{
+          flexDirection: 'row',
+          justifyContent: 'center',
+          gap: spacing.sm,
+          height: s(64),
+          alignItems: 'center',
+        }}
+        accessible
+        accessibilityLabel={`${outcome.stars}/3 ★`}
+      >
+        {[1, 2, 3].map((index) => (
+          <View
+            key={index}
+            style={{
+              width: s(index === 2 ? 64 : 52),
+              alignItems: 'center',
+              marginTop: index === 2 ? 0 : s(10),
+            }}
+          >
+            {index <= shown ? (
+              <Animated.View entering={ZoomIn.springify().damping(8).stiffness(220)}>
+                <Icon name="star" size={index === 2 ? 60 : 48} color={colors.star} />
+              </Animated.View>
+            ) : (
+              <Icon name="star" size={index === 2 ? 60 : 48} color={colors.starEmpty} />
+            )}
+          </View>
+        ))}
+      </View>
+      <AppText variant="caption" color={colors.muted} center>
+        {t(`complete.stars.${outcome.stars}` as TranslationKey)}
+      </AppText>
+      <View
+        style={{
+          alignItems: 'center',
+          backgroundColor: colors.surfaceAlt,
+          borderRadius: radius.md,
+          paddingVertical: spacing.sm,
+        }}
+      >
+        <AppText variant="caption" color={colors.muted}>
+          {outcome.doubled ? t('complete.doubled') : outcome.best ? t('complete.best') : t('complete.score')}
+        </AppText>
+        <AppText variant="display" color={outcome.doubled ? colors.good : colors.ink}>
+          {outcome.score}
+        </AppText>
+        {mode === 'daily' && outcome.streak > 0 ? (
+          <AppText variant="label" color={colors.primary}>
+            {t('complete.streak', { n: outcome.streak })}
+          </AppText>
+        ) : null}
+      </View>
+      {message ? (
+        <AppText variant="caption" color={colors.accent} center accessibilityLiveRegion="polite">
+          {message}
+        </AppText>
+      ) : null}
+
+      {mode === 'campaign' ? (
+        <BigButton label={levelId >= LEVEL_COUNT ? t('complete.home') : t('complete.next')} icon={levelId >= LEVEL_COUNT ? 'home' : 'play'} busy={busy} onPress={onNext} testID="complete-next" />
+      ) : null}
+      {mode === 'endless' && onAnother ? <BigButton label={t('complete.another')} icon="play" onPress={onAnother} testID="complete-next" /> : null}
+      {mode === 'daily' && !practice ? <BigButton label={t('complete.share')} icon="share" onPress={onShare} /> : null}
+      {canDouble && !outcome.doubled ? <BigButton label={t('complete.double')} icon="film" tone="secondary" compact disabled={busy} onPress={onDouble} testID="complete-double" /> : null}
+      <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+        {mode !== 'daily' || practice ? <BigButton label={t('complete.replay')} icon="restart" tone="secondary" compact style={{ flex: 1 }} onPress={onReplay} /> : null}
+        <BigButton
+          label={mode === 'campaign' ? t('home.map') : t('complete.home')}
+          icon={mode === 'campaign' ? 'map' : 'home'}
+          tone="secondary"
+          compact
+          style={{ flex: 1 }}
+          onPress={() => onLeave(mode === 'campaign' ? 'map' : mode === 'daily' ? 'daily' : 'home')}
+        />
+      </View>
+      {mode === 'daily' ? (
+        <AppText variant="caption" color={colors.muted} center>
+          {t('complete.comeBack')}
+        </AppText>
+      ) : null}
+    </Sheet>
+  );
+}

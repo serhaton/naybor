@@ -1,0 +1,9 @@
+{
+  "ios": {
+    "CFBundleDisplayName": "Naybors",
+    "NSUserTrackingUsageDescription": "Bu izin, gördüğün reklamların ilgini çekecek türden olmasını sağlar. Oyun her iki durumda da aynı çalışır."
+  },
+  "android": {
+    "app_name": "Naybors"
+  }
+}
