@@ -52,3 +52,6 @@ store-previews/
 
 # asc CLI raporları
 .asc/
+
+# Önizleme videoları büyük: scripts/record-previews.py ile yeniden üretilir
+docs/store/previews/

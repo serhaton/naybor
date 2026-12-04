@@ -196,6 +196,10 @@ function cardSvg(layout: CardLayout, tagline: string): string {
 
 const OG: CardLayout = { w: 1200, h: 630, titleSize: 170, titleY: 200, taglineSize: 58, taglineY: 286, charSize: 172, step: 178, charY: 448 };
 const FEATURE: CardLayout = { w: 1024, h: 500, titleSize: 124, titleY: 170, taglineSize: 44, taglineY: 236, charSize: 124, step: 132, charY: 356 };
+/** App Store ürün sayfası başlığı (21:9) ve arama sonucu görseli (3:2); bkz. docs/store/creative. */
+const HEADER: CardLayout = { w: 3840, h: 1646, titleSize: 444, titleY: 540, taglineSize: 151, taglineY: 765, charSize: 440, step: 500, charY: 1180 };
+const SEARCH: CardLayout = { w: 3840, h: 2560, titleSize: 600, titleY: 800, taglineSize: 200, taglineY: 1090, charSize: 470, step: 510, charY: 1790 };
+const SEARCH_SMALL: CardLayout = { w: 1920, h: 1280, titleSize: 300, titleY: 400, taglineSize: 100, taglineY: 545, charSize: 235, step: 255, charY: 895 };
 const TAGLINES = { tr: 'Kaç komşu istiyor?', en: 'How many neighbors?' } as const;
 
 // ---------------------------------------------------------------- başarım simgeleri
@@ -417,6 +421,9 @@ async function main() {
   ];
   for (const lang of ['tr', 'en'] as const) {
     jobs.push({ name: `og-${lang}`, svg: cardSvg(OG, TAGLINES[lang]), w: OG.w, h: OG.h, out: out(`docs/assets/og-${lang}.png`), mode: 'RGB' });
+    for (const [file, layout] of [['header-3840x1646', HEADER], ['search-3840x2560', SEARCH], ['search-1920x1280', SEARCH_SMALL]] as const) {
+      jobs.push({ name: `${file}-${lang}`, svg: cardSvg(layout, TAGLINES[lang]), w: layout.w, h: layout.h, out: out(`docs/store/creative/${lang}/${file}.png`), mode: 'RGB' });
+    }
     jobs.push({ name: `feature-${lang}`, svg: cardSvg(FEATURE, TAGLINES[lang]), w: FEATURE.w, h: FEATURE.h, out: out(`docs/store/feature-graphic-${lang}.png`), mode: 'RGB' });
   }
   for (const a of achievements) jobs.push({ name: a.id, svg: achievementSvg(a), w: 512, h: 512, out: out(`docs/store/achievement-icons/${a.id}.png`), mode: 'RGB' });
