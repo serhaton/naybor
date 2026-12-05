@@ -377,10 +377,10 @@ A casual single-player puzzle for a general audience. Not directed at children u
 No account, no login, no demo account. Game Center sign-in is optional and never forced.
 
 4. HOW TO USE IT
-Each character ("Naybor") shows a number: how many neighbors it wants. Tap a Naybor to send it home; this only works when its number equals the number of characters it is counting now. Clear the board. Wrong order leads to a dead end: use Undo or Restart (top of the game screen). Press and hold a Naybor to see who it counts (red outlines).
-Levels 1-8 are the tutorial. Home screen: Play, Daily Puzzle, Album, world map, gear (Settings).
+Each character ("Naybor") shows a number: how many neighbors it wants. Tap a Naybor to send it home; this only works when its number equals the number of characters it is counting now. Clear the board. Wrong order leads to a dead end: use Undo or Restart (bottom of the game screen). Press and hold a Naybor to see who it counts (red outlines).
+Levels 1-6 are the tutorial; new character types arrive at levels 7, 21, 31, 41, 61 and 81. Home screen: Play, Daily Puzzle, Album, world map, gear (Settings).
 Purchase: Settings > "Remove Ads" (one non-consumable, com.serhatonal.naybor.noads). "Restore purchases" is on the purchase screen and in Settings.
-Settings also has: sound, music, haptics, language, Privacy options (where Google's consent form applies), Privacy policy, Reset progress.
+Settings also has: sound, music, haptics, difficulty (Easy / Normal / Master: how many visual aids the board shows), early warning, language, Privacy options (where Google's consent form applies), Privacy policy, Reset progress.
 A screen recording from a physical iPhone is attached.
 
 5. TESTED ON
@@ -389,12 +389,12 @@ A screen recording from a physical iPhone is attached.
 6. EXTERNAL SERVICES
 - Google AdMob with Google's consent form (UMP): ads.
 - Apple StoreKit: one in-app purchase.
-- Apple Game Center: optional; 3 leaderboards, 29 achievements.
+- Apple Game Center: optional; 6 leaderboards (3 of them reset daily and rank Daily Puzzle times), 33 achievements.
 - Apple iCloud key-value storage: backs up progress so it survives a reinstall. We cannot access this data.
 None of these: analytics SDK, backend, accounts, chat, user content, AI services. The game plays fully offline.
 
 7. PERMISSIONS
-Only App Tracking Transparency. It is not asked at first launch: Google's consent form (where required) and then the tracking prompt appear after the tutorial (level 8). If declined, the game works the same and ads are non-personalized.
+Only App Tracking Transparency. It is not asked at first launch: Google's consent form (where required) and then the tracking prompt appear after the first 8 levels. If declined, the game works the same and ads are non-personalized.
 Not requested: microphone, camera, location, contacts, photos, notifications, Face ID. No background modes: audio plays only in the foreground and respects the silent switch.
 
 8. ADS
@@ -416,5 +416,5 @@ Yapıştırmadan önce:
 - `[DEVICES AND OS VERSIONS]` satırını gerçekten denediğin cihazlarla değiştir (örnek biçim: `Devices: iPhone 16, iOS 27.2; iPad Air (5th generation), iPadOS 27.2.1. Simulators: iPhone 17 Pro Max; iPad Pro 13-inch (M5).`). Model adlarını Ayarlar › Genel › Hakkında'dan al. Değiştirdikten sonra uzunluk yine 4000'in altında kalmalı (şu an yaklaşık 640 karakter pay var).
 - **Ekran kaydı:** temiz kurulumdan başla: açılış, öğretici bölümler, izin formu ve izleme izni penceresi, basılı tutarak inceleme, bir bölümün bitişi, harita, Ayarlar › Remove Ads ve "Restore purchases". Kayıt eklenmeyecekse 4. başlıktaki "A screen recording…" cümlesini sil. Kayıt ilerlemesi olan bir cihazda çekildiyse izleme penceresi görünmez; o zaman cümleye "(the tracking prompt is not in the recording because the device already had progress)" ekle.
 - Nottaki arayüz yazılarını ("Remove Ads", "Restore purchases", "Privacy options", "Privacy policy", "Reset progress") ve ana ekran düzenini (Play, Daily Puzzle, Album, harita, dişli) oyunun İngilizce arayüzüyle karşılaştır; biri farklıysa notu düzelt.
-- Reklam kuralı sayıları (`level 10`, `every 3`, `120 seconds`, `level 8`) `src/services/ads.config.ts` ile aynı olmalı.
+- Reklam kuralı sayıları (`level 10`, `every 3`, `120 seconds`, `first 8 levels`) `src/services/ads.config.ts` ile aynı olmalı. Öğretici 1–6. bölümlerdir; reklam yazılımı yine de ilk 8 bölüm bitmeden başlamaz.
 - Güncellemelerde 1. başlığın altına değişiklik listesi ve "No new permissions, SDKs, purchases or external links." cümlesi yazılır.

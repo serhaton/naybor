@@ -21,6 +21,7 @@ import { AppText, BigButton } from '@/components/ui';
 import { SCREENSHOT_MODE } from '@/config';
 import { useTranslation } from '@/i18n';
 import { startAchievements } from '@/services/achievementSync';
+import { startDailyRank } from '@/services/dailyRank';
 import { audio } from '@/services/audio';
 import { startDevRemote } from '@/services/devRemote';
 import { gameCenter } from '@/services/gameCenter';
@@ -45,6 +46,7 @@ export default function RootLayout() {
     // Oyun servisi: sessiz giriş; başarısız olursa oyun aynen çalışır.
     void gameCenter.signIn();
     startAchievements();
+    startDailyRank();
   }, []);
 
   // Ekran geçişlerinde arkadan beyaz zemin görünmesin.

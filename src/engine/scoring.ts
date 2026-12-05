@@ -31,18 +31,27 @@ export function removalPoints(combo: number): number {
   return SCORE.perCharacter * combo;
 }
 
+/** Yıldız eşikleri: isabet = gereken hamle / yapılan bütün hamleler. */
+export const STARS = { three: 0.9, two: 0.7 } as const;
+
 export interface Assist {
-  undos: number;
+  /** Tahtadaki karakter sayısı (temizlemek için gereken hamle). */
+  total: number;
+  /** Boşa giden hamleler: geri alınanlar ve baştan başlatılan denemelerdekiler. */
+  wasted: number;
   hints: number;
   /** Kurtar kullanıldı mı? İpucu gibi sayılır. */
   rescues: number;
 }
 
-/** 3 = geri alma ve ipucu yok; 2 = en çok 3 geri alma, ipucu yok; 1 = bitirdi. */
+/**
+ * İsabete göre: %90 ve üstü 3, %70 ve üstü 2, altı 1 yıldız. İpucu ya da kurtarma
+ * kullanıldıysa 1. Küçük tahtalarda (9 karakter ve altı) 3 yıldız hatasız oyun demektir.
+ */
 export function starsFor(assist: Assist): 1 | 2 | 3 {
   if (assist.hints > 0 || assist.rescues > 0) return 1;
-  if (assist.undos === 0) return 3;
-  return assist.undos <= 3 ? 2 : 1;
+  const accuracy = assist.total / Math.max(1, assist.total + assist.wasted);
+  return accuracy >= STARS.three ? 3 : accuracy >= STARS.two ? 2 : 1;
 }
 
 export function levelBonus(stars: number): number {

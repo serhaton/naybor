@@ -16,6 +16,7 @@ import Svg, { Circle, Line, Path } from 'react-native-svg';
 import { Naybor } from '@/components/character/Naybor';
 import { countOf, offsetsOf, seenTiles, type Compiled, type Tile } from '@/engine';
 import { useTranslation, type TranslationKey } from '@/i18n';
+import type { Assist } from '@/store/settings';
 import { radius, s, useTheme } from '@/theme';
 
 const LONG_PRESS_MS = 250;
@@ -33,7 +34,8 @@ export interface BoardProps {
   /** Tahtanın sığacağı alan. */
   width: number;
   height: number;
-  showReady?: boolean;
+  /** Yardım kademesi: kolay = hazır çerçevesi; usta = nokta ve yüz ifadesi yok. */
+  assist?: Assist;
   /** Parlayan ipucu karakteri (bit) ya da -1. */
   hintBit?: number;
   /** İncelenen karakter (tiles dizini) ya da null. */
@@ -58,7 +60,7 @@ export function Board(props: BoardProps) {
   return <BoardBody key={props.appearKey ?? 0} {...props} />;
 }
 
-function BoardBody({ compiled: c, present, width, height, showReady = true, hintBit = -1, inspected = null, onTap, onInspect, shake = null, pointer = null, disabled = false }: BoardProps) {
+function BoardBody({ compiled: c, present, width, height, assist = 'normal', hintBit = -1, inspected = null, onTap, onInspect, shake = null, pointer = null, disabled = false }: BoardProps) {
   const { colors } = useTheme();
   const cell = cellSizeFor(c, width, height);
   const tiles = c.level.tiles;
@@ -91,7 +93,7 @@ function BoardBody({ compiled: c, present, width, height, showReady = true, hint
             tile={tile}
             cell={cell}
             count={count}
-            showReady={showReady}
+            assist={assist}
             hint={bit >= 0 && bit === hintBit}
             dim={seen !== null && index !== inspected && !seen.has(index)}
             marked={seen !== null && seen.has(index)}
@@ -115,7 +117,7 @@ interface TileViewProps {
   tile: Tile;
   cell: number;
   count: number;
-  showReady: boolean;
+  assist: Assist;
   hint: boolean;
   dim: boolean;
   marked: boolean;
@@ -127,7 +129,7 @@ interface TileViewProps {
   onInspect?: (tileIndex: number | null) => void;
 }
 
-const TileView = memo(function TileView({ index, tile, cell, count, showReady, hint, dim, marked, lifted, shakeSerial, delay, disabled, onTap, onInspect }: TileViewProps) {
+const TileView = memo(function TileView({ index, tile, cell, count, assist, hint, dim, marked, lifted, shakeSerial, delay, disabled, onTap, onInspect }: TileViewProps) {
   const { colors } = useTheme();
   const { t } = useTranslation();
   const isRock = tile.kind === 'kaya';
@@ -143,8 +145,8 @@ const TileView = memo(function TileView({ index, tile, cell, count, showReady, h
     if (previousMood.current === mood) return;
     previousMood.current = mood;
     if (mood === 'ready') {
-      // Sayı tuttu: sevinçle zıplar.
-      scale.set(withSequence(withTiming(1.14, { duration: 110 }), withSpring(1, { damping: 9, stiffness: 260 })));
+      // Sayı tuttu: sevinçle zıplar (Usta kipinde belli etmez).
+      if (assist !== 'master') scale.set(withSequence(withTiming(1.14, { duration: 110 }), withSpring(1, { damping: 9, stiffness: 260 })));
     } else if (mood === 'locked') {
       // Küstü: iki yana sallanıp çöker.
       tilt.set(withSequence(withTiming(-7, { duration: 80 }), withTiming(7, { duration: 110 }), withTiming(-4, { duration: 100 }), withTiming(0, { duration: 90 })));
@@ -152,7 +154,7 @@ const TileView = memo(function TileView({ index, tile, cell, count, showReady, h
     } else {
       scale.set(withSpring(1));
     }
-  }, [mood, scale, tilt]);
+  }, [mood, scale, tilt, assist]);
 
   useEffect(() => {
     if (shakeSerial === 0) return;
@@ -207,7 +209,7 @@ const TileView = memo(function TileView({ index, tile, cell, count, showReady, h
         style={styles.press}
       >
         <Animated.View style={body}>
-          <Naybor kind={tile.kind} size={cell * 0.96} want={tile.want} count={count} mood={mood} outline={showReady} />
+          <Naybor kind={tile.kind} size={cell * 0.96} want={tile.want} count={count} mood={assist === 'master' && mood !== 'locked' ? 'calm' : mood} outline={assist === 'easy'} hidePips={assist === 'master' && mood !== 'locked'} />
         </Animated.View>
       </Pressable>
       </View>

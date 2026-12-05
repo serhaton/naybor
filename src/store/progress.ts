@@ -92,6 +92,10 @@ export interface LevelResult {
   durationMs: number;
   /** Bu seviye bu oturumda kaç kez baştan denendi? */
   restarts: number;
+  /** Usta zorluğunda (nokta ve ifade olmadan) oynandı mı? Öğretici seviyeler sayılmaz. */
+  hard?: boolean;
+  /** Hiç boşa hamle (geri alma, baştan) ve ipucu olmadan bitti mi? */
+  flawless?: boolean;
 }
 
 export const progress = {
@@ -109,6 +113,10 @@ export const progress = {
       if (result.noUndo) save.counters.noUndoWins++;
       if (save.counters.fastestMs === 0 || result.durationMs < save.counters.fastestMs) save.counters.fastestMs = result.durationMs;
       if (result.restarts >= 10) save.counters.stubborn++;
+      if (result.hard) {
+        if (!save.hard.includes(result.levelId)) save.hard.push(result.levelId);
+        if (result.flawless) save.counters.hardFlawless++;
+      }
     });
     return { firstTime, improved };
   },

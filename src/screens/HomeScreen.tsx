@@ -14,6 +14,7 @@ import { DAILY_UNLOCK_LEVEL, ENDLESS_UNLOCK_LEVEL } from '@/game/unlocks';
 import { useTranslation } from '@/i18n';
 import { ads } from '@/services/ads';
 import { todayKey } from '@/services/clock';
+import { syncDailyRank, useDailyRank } from '@/services/dailyRank';
 import { useProgress } from '@/store/progress';
 import { useSettings } from '@/store/settings';
 import { fonts, radius, s, shadow, spacing, useTheme } from '@/theme';
@@ -31,10 +32,10 @@ function Bobbing({ kind, index, size }: { kind: Kind; index: number; size: numbe
   );
 }
 
-function ModeCard({ icon, title, subtitle, locked, done, onPress, testID }: { icon: IconName; title: string; subtitle: string; locked?: boolean; done?: boolean; onPress: () => void; testID?: string }) {
+function ModeCard({ icon, title, subtitle, locked, done, badge, badgeLabel, onPress, testID }: { icon: IconName; title: string; subtitle: string; locked?: boolean; done?: boolean; /** Sağdaki rozet (ör. günün sırası: "#12"). */ badge?: string; badgeLabel?: string; onPress: () => void; testID?: string }) {
   const { colors } = useTheme();
   return (
-    <PressableScale onPress={onPress} disabled={locked} accessibilityLabel={`${title}. ${subtitle}`} testID={testID}>
+    <PressableScale onPress={onPress} disabled={locked} accessibilityLabel={`${title}. ${subtitle}${badgeLabel ? `. ${badgeLabel}` : ''}`} testID={testID}>
       <View style={[{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, backgroundColor: colors.surface, borderRadius: radius.md, padding: spacing.md, opacity: locked ? 0.6 : 1 }, shadow.card]}>
         <View style={{ width: s(48), height: s(48), borderRadius: s(24), backgroundColor: colors.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}>
           <Icon name={locked ? 'lock' : done ? 'check' : icon} color={locked ? colors.muted : done ? colors.good : colors.primary} size={26} />
@@ -47,6 +48,14 @@ function ModeCard({ icon, title, subtitle, locked, done, onPress, testID }: { ic
             {subtitle}
           </AppText>
         </View>
+        {badge ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: s(4), backgroundColor: colors.primary, borderRadius: radius.pill, paddingHorizontal: spacing.md, paddingVertical: s(6) }} testID="home-daily-rank">
+            <Icon name="trophy" color={colors.onPrimary} size={16} />
+            <AppText variant="label" color={colors.onPrimary}>
+              {badge}
+            </AppText>
+          </View>
+        ) : null}
         {locked ? null : <Icon name="chevron" color={colors.muted} size={20} />}
       </View>
     </PressableScale>
@@ -67,11 +76,15 @@ export function HomeScreen() {
   const dailyOpen = done >= DAILY_UNLOCK_LEVEL;
   const endlessOpen = done >= ENDLESS_UNLOCK_LEVEL;
   const dailyDone = !!save.daily[today];
+  const rank = useDailyRank();
+  const todayRank = dailyDone && rank.dateKey === today ? rank.rank : null;
 
   // Öğretici bittiyse reklam izinleri ve SDK burada (sakin bir anda) başlar.
   useFocusEffect(
     useCallback(() => {
       ads.maybeStart(done);
+      // Günün sırası: başkaları da oynadıkça değişir, ana ekrana her dönüşte tazelenir.
+      void syncDailyRank();
     }, [done]),
   );
 
@@ -126,6 +139,8 @@ export function HomeScreen() {
           subtitle={!dailyOpen ? t('home.dailyLocked', { n: DAILY_UNLOCK_LEVEL }) : dailyDone ? `${t('home.dailyDone')} · ${t('home.streak', { n: streak })}` : streak > 0 ? t('home.streak', { n: streak }) : t('daily.subtitle')}
           locked={!dailyOpen}
           done={dailyDone}
+          badge={todayRank ? `#${todayRank}` : undefined}
+          badgeLabel={todayRank ? t('home.dailyRank', { n: todayRank }) : undefined}
           onPress={() => router.push('/daily')}
           testID="home-daily"
         />

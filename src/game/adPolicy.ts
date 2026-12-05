@@ -37,7 +37,7 @@ export function shouldShowInterstitial(context: InterstitialContext): boolean {
 
 export type BannerPlace = 'game' | 'map' | 'intro' | 'card' | 'settings' | 'shop' | 'home' | 'album';
 
-/** Banner yalnızca oyun ekranında ve dünya haritasında; öğretici seviyelerde (1–8) yok. */
+/** Banner yalnızca oyun ekranında ve dünya haritasında; öğretici seviyelerde yok. */
 export function shouldShowBanner(options: { place: BannerPlace; noAds: boolean; levelNumber?: number; adsStarted: boolean }): boolean {
   if (options.noAds || !options.adsStarted) return false;
   if (options.place === 'map') return true;

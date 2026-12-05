@@ -35,7 +35,7 @@ describe('geçiş reklamı kuralı', () => {
 
 describe('banner kuralı', () => {
   test('yalnızca oyun ekranı ve harita; öğretici seviyelerde yok', () => {
-    expect(shouldShowBanner({ place: 'game', noAds: false, levelNumber: 8, adsStarted: true })).toBe(false);
+    expect(shouldShowBanner({ place: 'game', noAds: false, levelNumber: 6, adsStarted: true })).toBe(false);
     expect(shouldShowBanner({ place: 'game', noAds: false, levelNumber: 9, adsStarted: true })).toBe(true);
     expect(shouldShowBanner({ place: 'map', noAds: false, adsStarted: true })).toBe(true);
     for (const place of ['intro', 'card', 'settings', 'shop', 'home', 'album'] as const) {

@@ -8,16 +8,26 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import type { LanguagePreference } from '@/i18n/locale';
 import { zustandKvStorage } from '@/services/storage';
 
-/** Erken uyarı: 'auto' = ilk iki dünyada açık, sonrasında kapalı. */
+/**
+ * Erken uyarı: 'on' = çözümsüz hamleden hemen sonra; 'off' = hiç.
+ * 'auto' = ilk dünyada hemen, sonrasında gecikmeli (çözümsüz yolda LATE_WARNING_MOVES hamle daha yapılınca).
+ */
 export type EarlyWarning = 'auto' | 'on' | 'off';
+
+/**
+ * Yardım kademesi:
+ *  - easy: hazır olanlar çerçeveyle gösterilir,
+ *  - normal: sayım noktaları ve yüz ifadeleri (gülen = hazır) görünür,
+ *  - master: nokta ve ifade yok; oyuncu komşuları kendi sayar (basılı tutma yine çalışır).
+ */
+export type Assist = 'easy' | 'normal' | 'master';
 
 export interface SettingsState {
   language: LanguagePreference;
   music: boolean;
   sfx: boolean;
   haptics: boolean;
-  /** Hazır olanları çerçeveyle göster (kapatınca zorlaşır). */
-  showReady: boolean;
+  assist: Assist;
   earlyWarning: EarlyWarning;
   /** Renk körlüğü dostu mod: daha güçlü desen ve şekil farkı. */
   colorBlind: boolean;
@@ -36,7 +46,8 @@ export interface SettingsState {
 
   setLanguage: (language: LanguagePreference) => void;
   setEarlyWarning: (value: EarlyWarning) => void;
-  toggle: (key: 'music' | 'sfx' | 'haptics' | 'showReady' | 'colorBlind') => void;
+  setAssist: (value: Assist) => void;
+  toggle: (key: 'music' | 'sfx' | 'haptics' | 'colorBlind') => void;
   markSeen: (key: string) => void;
   setIntroSeen: (seen: boolean) => void;
   spendHint: (dayKey: string) => void;
@@ -53,7 +64,7 @@ export const useSettings = create<SettingsState>()(
       music: true,
       sfx: true,
       haptics: true,
-      showReady: true,
+      assist: 'normal',
       earlyWarning: 'auto',
       colorBlind: false,
       introSeen: false,
@@ -66,6 +77,7 @@ export const useSettings = create<SettingsState>()(
 
       setLanguage: (language) => set({ language }),
       setEarlyWarning: (earlyWarning) => set({ earlyWarning }),
+      setAssist: (assist) => set({ assist }),
       toggle: (key) => set((s) => ({ [key]: !s[key] }) as Partial<SettingsState>),
       markSeen: (key) => set((s) => (s.seen.includes(key) ? s : { seen: [...s.seen, key] })),
       setIntroSeen: (introSeen) => set({ introSeen }),
@@ -77,7 +89,9 @@ export const useSettings = create<SettingsState>()(
     {
       name: 'settings.v1',
       storage: createJSONStorage(() => zustandKvStorage),
-      version: 1,
+      version: 2,
+      // v2: "hazır çerçevesi" anahtarı yerine yardım kademesi geldi; eski kayıtlar Normal'e (çerçevesiz) geçer.
+      migrate: (persisted, version) => (version < 2 && typeof persisted === 'object' && persisted !== null ? { ...persisted, assist: 'normal' } : persisted),
       // Bozuk ya da eksik kayıt: varsayılanlarla birleştirilir, asla çökmez.
       merge: (persisted, current) => {
         if (typeof persisted !== 'object' || persisted === null) return current;
@@ -85,6 +99,7 @@ export const useSettings = create<SettingsState>()(
         return {
           ...current,
           ...saved,
+          assist: saved.assist === 'easy' || saved.assist === 'master' ? saved.assist : 'normal',
           seen: Array.isArray(saved.seen) ? saved.seen.filter((x) => typeof x === 'string') : [],
         };
       },
@@ -92,9 +107,17 @@ export const useSettings = create<SettingsState>()(
   ),
 );
 
-/** Bu seviyede erken uyarı açık mı? */
-export function earlyWarningOn(setting: EarlyWarning, world: number): boolean {
-  return setting === 'on' || (setting === 'auto' && world <= 2);
+/** Gecikmeli uyarı: tahta çözümsüz hale geldikten sonra bu kadar hamle daha yapılırsa haber verilir. */
+export const LATE_WARNING_MOVES = 2;
+
+/**
+ * Bu seviyede uyarı ne zaman gelir? 'now' = çözümsüz hamleden hemen sonra,
+ * 'late' = oyuncu çözümsüz yolda birkaç hamle daha yapınca (boşuna uğraşmasın ama
+ * her hamleyi uyarıyla sınayamasın), 'never' = hiç.
+ */
+export function warningMode(setting: EarlyWarning, world: number): 'now' | 'late' | 'never' {
+  if (setting === 'off') return 'never';
+  return setting === 'on' || world <= 1 ? 'now' : 'late';
 }
 
 /** Bugün kalan ücretsiz ipucu. */

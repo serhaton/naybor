@@ -51,7 +51,7 @@ describe('oyun oturumu', () => {
     expect(s.combo).toBe(1);
     expect(s.status).toBe('won');
     expect(s.points).toBe(40);
-    expect(starsOf(s)).toBe(3);
+    expect(starsOf(s, c)).toBe(3);
   });
 
   it('geri alma durumu ve puanı eski haline getirir, hakkı azaltır', () => {
@@ -68,7 +68,20 @@ describe('oyun oturumu', () => {
     s = tapBit(s, c, 1, 0).session;
     s = tapBit(s, c, 0, 100).session;
     s = tapBit(s, c, 2, 200).session;
-    expect(starsOf(s)).toBe(2);
+    expect(starsOf(s, c)).toBe(2);
+  });
+
+  it('baştan başlatılan denemenin hamleleri yıldız hesabında boşa gider', () => {
+    const c = compile(line);
+    let s = startSession(c, rules);
+    s = tapBit(s, c, 1, 0).session;
+    s = tapBit(s, c, 0, 100).session;
+    s = startSession(c, rules, s.moves);
+    expect(starsOf(s, c)).toBe(1);
+    s = startSession(c, rules, 1);
+    for (const [bit, at] of [[1, 0], [0, 100], [2, 200]] as const) s = tapBit(s, c, bit, at).session;
+    expect(s.status).toBe('won');
+    expect(starsOf(s, c)).toBe(2);
   });
 
   it('hak bitince geri alınmaz; reklamla gelen hak eklenir', () => {
@@ -89,7 +102,7 @@ describe('oyun oturumu', () => {
     }
     expect(s.undosLeft).toBe(Infinity);
     expect(s.undosUsed).toBe(5);
-    expect(starsOf(s)).toBe(1);
+    expect(starsOf(s, c)).toBe(1);
   });
 
   it('küsen karakter oyunu tıkar; kurtar çözülebilen son ana döndürür', () => {
@@ -106,7 +119,7 @@ describe('oyun oturumu', () => {
     expect(s.present).toBe(c.full);
     expect(s.status).toBe('playing');
     expect(s.rescues).toBe(1);
-    expect(starsOf(s)).toBe(1);
+    expect(starsOf(s, c)).toBe(1);
   });
 
   it('çözümsüz konumda ipucu harcanmaz', () => {
@@ -126,6 +139,6 @@ describe('oyun oturumu', () => {
     expect(s.hintBit).toBe(-1);
     s = tapBit(s, c, 0, 1).session;
     s = tapBit(s, c, 2, 2).session;
-    expect(starsOf(s)).toBe(1);
+    expect(starsOf(s, c)).toBe(1);
   });
 });

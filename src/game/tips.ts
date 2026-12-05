@@ -3,8 +3,11 @@ import { FIRST_LEVEL_OF, KINDS, type Kind, type Level } from '@/engine';
 import type { TranslationKey } from '@/i18n';
 
 const KIND_TIPS: Partial<Record<number, TranslationKey>> = {
+  6: 'tip.8',
   [FIRST_LEVEL_OF.kiki]: 'tip.kiki',
-  13: 'tip.trap',
+  8: 'tip.6',
+  9: 'tip.7',
+  11: 'tip.trap',
   [FIRST_LEVEL_OF.durbi]: 'tip.durbi',
   [FIRST_LEVEL_OF.kaya]: 'tip.kaya',
   [FIRST_LEVEL_OF.pofu]: 'tip.pofu',
@@ -14,7 +17,7 @@ const KIND_TIPS: Partial<Record<number, TranslationKey>> = {
 
 /** Bu seviyede tahtanın üstünde duran balonun metni (yoksa null). */
 export function tipFor(levelId: number): TranslationKey | null {
-  if (levelId >= 1 && levelId <= 8) return `tip.${levelId}` as TranslationKey;
+  if (levelId >= 1 && levelId <= 5) return `tip.${levelId}` as TranslationKey;
   return KIND_TIPS[levelId] ?? null;
 }
 

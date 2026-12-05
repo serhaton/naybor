@@ -86,6 +86,29 @@ public class NayborGameCenterModule: Module {
       }
     }
 
+    // Oyuncunun tablodaki sırası. Yinelenen (günlük) tabloda o anki dönemin
+    // sıralaması döner. Giriş yoksa ya da oyuncunun o dönemde skoru yoksa `nil`.
+    AsyncFunction("loadRank") { (leaderboardId: String, promise: Promise) in
+      guard GKLocalPlayer.local.isAuthenticated else {
+        promise.resolve(nil)
+        return
+      }
+      GKLeaderboard.loadLeaderboards(IDs: [leaderboardId]) { boards, _ in
+        guard let board = boards?.first else {
+          promise.resolve(nil)
+          return
+        }
+        board.loadEntries(for: .global, timeScope: .allTime, range: NSRange(location: 1, length: 1)) {
+          local, _, total, _ in
+          guard let local, local.rank > 0 else {
+            promise.resolve(nil)
+            return
+          }
+          promise.resolve(["rank": local.rank, "total": total, "score": local.score])
+        }
+      }
+    }
+
     // Başarım: `percent` 0–100. Tamamlanınca sistemin başarım bandı görünür.
     AsyncFunction("reportAchievement") { (achievementId: String, percent: Double, promise: Promise) in
       guard GKLocalPlayer.local.isAuthenticated else {

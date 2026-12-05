@@ -1,8 +1,8 @@
 # Naybors — Game Center ve Play Games Services kayıtları
 
-3 liderlik tablosu ve 29 başarım. Kimlikler iki platformda aynı adla tutulur; oyun bunları bu yazımla arar (`src/services/achievementSync.ts`, `src/services/playGames.config.ts`). Play Games kendi kimliklerini (`CgkI…`) üretir; eşleme `playGames.config.ts` içine yazılır.
+3 liderlik tablosu, 3 günlük süre tablosu ve 33 başarım. Kimlikler iki platformda aynı adla tutulur; oyun bunları bu yazımla arar (`src/services/achievementSync.ts`, `src/services/playGames.config.ts`). Play Games kendi kimliklerini (`CgkI…`) üretir; eşleme `playGames.config.ts` içine yazılır.
 
-Sınırlar (betikle denetlendi, 4 Aralık 2026): Game Center başarım adı ≤ 30, açıklamalar ≤ 200 karakter, başarım başına en çok 100 puan, toplam en çok 1000 puan; liderlik tablosu adı ≤ 30. Play Games başarım adı ≤ 100, açıklama ≤ 500, puan 5'in katı ve toplam en çok 1000. Aşağıdaki puanlar iki sınırı da karşılar; **toplam 900/1000** (ileride eklenecek başarımlar için 100 puan boşta).
+Sınırlar (betikle denetlendi, 4 Aralık 2026): Game Center başarım adı ≤ 30, açıklamalar ≤ 200 karakter, başarım başına en çok 100 puan, toplam en çok 1000 puan; liderlik tablosu adı ≤ 30. Play Games başarım adı ≤ 100, açıklama ≤ 500, puan 5'in katı ve toplam en çok 1000. Aşağıdaki puanlar iki sınırı da karşılar; **toplam 980/1000** (ileride eklenecek başarımlar için 20 puan boşta).
 
 ## Liderlik tabloları
 
@@ -22,6 +22,20 @@ Açıklamalar (Play Games tablo açıklaması ve site için):
 | `nb_lb_total_score` | Bütün bölümlerdeki en iyi puanlarının toplamı. | The sum of your best scores on every level. |
 | `nb_lb_total_stars` | 360 bölümde topladığın yıldızlar (en çok 1080). | Stars collected across the 360 levels (1080 at most). |
 | `nb_lb_daily_streak` | Günlük Bulmaca'yı üst üste çözdüğün en uzun gün sayısı. | Your longest run of Daily Puzzles solved day after day. |
+
+## Günlük süre tabloları
+
+Günün Bulmacası'nı en kısa sürede bitirenler, o gün için sıralanır. Zorluk kademesi (Ayarlar › Zorluk) başına bir tablo vardır; oyuncu bulmacayı hangi kademede bitirdiyse o tabloya girer. Ana ekrandaki rozet oyuncunun o günkü sırasını gösterir.
+
+| Kimlik | Türkçe ad | English name |
+|---|---|---|
+| `nb_lb_daily_time_easy` | Günün Bulmacası: Kolay (22) | Daily Puzzle: Easy (18) |
+| `nb_lb_daily_time_normal` | Günün Bulmacası: Normal (23) | Daily Puzzle: Normal (20) |
+| `nb_lb_daily_time_master` | Günün Bulmacası: Usta (21) | Daily Puzzle: Master (20) |
+
+Game Center ayarları: **yinelenen** tablo (Recurring), her gün 21:00 UTC'de (Türkiye'de gece yarısı) başlar, süre 24 saat, kural `FREQ=DAILY;INTERVAL=1`; Score Format Type **Elapsed Time – To the Hundredth of a Second**, Sort Order **Low to High**, Best Score. Skor salise cinsindendir ve bulmacanın ilk açıldığı andan bitişine kadar ölçülür (çıkıp girmek ya da ikinci deneme saati sıfırlamaz).
+
+Bilinen sınır: bulmaca oyuncunun yerel gününe göre değişir, tablo ise herkes için aynı anda sıfırlanır. Türkiye dışındaki saat dilimlerinde gün sınırına yakın oynayanlar komşu günün tablosuna düşebilir. Play Games'te karşılığı günlük zaman aralığıdır (kimlikler `playGames.config.ts` içinde boş; Android'de rozet şimdilik görünmez).
 
 ## Başarımlar
 
@@ -49,11 +63,15 @@ Açıklamalar (Play Games tablo açıklaması ve site için):
 | `nb_ach_quick_hands` | Hızlı Eller (11) | Bir bölümü 15 saniyeden kısa sürede bitir. | Bir bölümü 15 saniyeden kısa sürede bitirdin. | 15 |
 | `nb_ach_stubborn` | İnatçı (6) | Aynı bölümü 10 kez baştan başlat, sonra bitir. | Aynı bölümü 10 kez baştan başlattın ve yine de bitirdin. | 20 |
 | `nb_ach_curious` | Meraklı (7) | Basılı tutarak 50 kez incele. | Basılı tutarak 50 kez inceledin. Kim kimi sayıyor, artık biliyorsun. | 10 |
-| `nb_ach_meet_kiki` | Yeni Komşu: Kiki (16) | Kiki ile tanış (9. bölüm). | Kiki ile tanıştın: yalnızca çaprazları sayar. | 10 |
-| `nb_ach_meet_durbi` | Yeni Komşu: Dürbi (17) | Dürbi ile tanış (81. bölüm). | Dürbi ile tanıştın: dürbünüyle uzağı görür. | 15 |
-| `nb_ach_meet_pofu` | Yeni Komşu: Pofu (16) | Pofu ile tanış (161. bölüm). | Pofu ile tanıştın: çevresindeki sekiz kareyi sayar. | 20 |
-| `nb_ach_meet_puf` | Yeni Komşu: Puf (15) | Puf ile tanış (201. bölüm). | Puf ile tanıştın: sayar ama sayılmaz. | 25 |
-| `nb_ach_meet_zipzip` | Yeni Komşu: Zıpzıp (18) | Zıpzıp ile tanış (241. bölüm). | Zıpzıp ile tanıştın: at gibi L çizerek sayar. | 30 |
+| `nb_ach_hard_first` | Gözü Kara (9) | Usta zorluğunda bir bölüm bitir. | Usta zorluğunda bir bölüm bitirdin: nokta yok, gülümseme yok. | 10 |
+| `nb_ach_hard_25` | Kafadan Sayan (13) | Usta zorluğunda 25 farklı bölüm bitir. | Usta zorluğunda 25 farklı bölüm bitirdin. | 15 |
+| `nb_ach_hard_100` | Noktasız Usta (13) | Usta zorluğunda 100 farklı bölüm bitir. | Usta zorluğunda 100 farklı bölüm bitirdin. | 35 |
+| `nb_ach_hard_flawless` | Kusursuz Sayım (14) | Usta zorluğunda bir bölümü hiç boşa hamle ve ipucu olmadan bitir. | Usta zorluğunda bir bölümü hiç boşa hamle ve ipucu olmadan bitirdin. | 20 |
+| `nb_ach_meet_kiki` | Yeni Komşu: Kiki (16) | Kiki ile tanış (7. bölüm). | Kiki ile tanıştın: yalnızca çaprazları sayar. | 10 |
+| `nb_ach_meet_durbi` | Yeni Komşu: Dürbi (17) | Dürbi ile tanış (21. bölüm). | Dürbi ile tanıştın: dürbünüyle uzağı görür. | 15 |
+| `nb_ach_meet_pofu` | Yeni Komşu: Pofu (16) | Pofu ile tanış (41. bölüm). | Pofu ile tanıştın: çevresindeki sekiz kareyi sayar. | 20 |
+| `nb_ach_meet_puf` | Yeni Komşu: Puf (15) | Puf ile tanış (61. bölüm). | Puf ile tanıştın: sayar ama sayılmaz. | 25 |
+| `nb_ach_meet_zipzip` | Yeni Komşu: Zıpzıp (18) | Zıpzıp ile tanış (81. bölüm). | Zıpzıp ile tanıştın: at gibi L çizerek sayar. | 30 |
 | `nb_ach_daily_7` | Günlük Seri: Bir Hafta (22) | Günlük Bulmaca'yı 7 gün üst üste çöz. | Günlük Bulmaca'yı 7 gün üst üste çözdün. | 20 |
 | `nb_ach_daily_30` | Günlük Seri: Bir Ay (19) | Günlük Bulmaca'yı 30 gün üst üste çöz. | Günlük Bulmaca'yı 30 gün üst üste çözdün. | 50 |
 | `nb_ach_daily_100` | Günlük Seri: Yüz Gün (20) | Günlük Bulmaca'yı 100 gün üst üste çöz. | Günlük Bulmaca'yı 100 gün üst üste çözdün. | 100 |
@@ -83,11 +101,15 @@ Açıklamalar (Play Games tablo açıklaması ve site için):
 | `nb_ach_quick_hands` | Quick Hands (11) | Finish a level in under 15 seconds. | You finished a level in under 15 seconds. | 15 |
 | `nb_ach_stubborn` | Stubborn (8) | Restart the same level 10 times, then finish it. | You restarted the same level 10 times and still finished it. | 20 |
 | `nb_ach_curious` | Curious (7) | Inspect with a long press 50 times. | You inspected with a long press 50 times. You know who counts whom. | 10 |
-| `nb_ach_meet_kiki` | New Neighbor: Kiki (18) | Meet Kiki (level 9). | You met Kiki: it counts only the diagonals. | 10 |
-| `nb_ach_meet_durbi` | New Neighbor: Durbi (19) | Meet Durbi (level 81). | You met Durbi: it sees far with its binoculars. | 15 |
-| `nb_ach_meet_pofu` | New Neighbor: Pofu (18) | Meet Pofu (level 161). | You met Pofu: it counts all eight around it. | 20 |
-| `nb_ach_meet_puf` | New Neighbor: Puf (17) | Meet Puf (level 201). | You met Puf: it counts but is never counted. | 25 |
-| `nb_ach_meet_zipzip` | New Neighbor: Zipzip (20) | Meet Zipzip (level 241). | You met Zipzip: it counts in knight jumps. | 30 |
+| `nb_ach_hard_first` | Fearless (8) | Finish a level on Master difficulty. | You finished a level on Master difficulty: no dots, no smiles. | 10 |
+| `nb_ach_hard_25` | Counting by Heart (17) | Finish 25 different levels on Master difficulty. | You finished 25 different levels on Master difficulty. | 15 |
+| `nb_ach_hard_100` | Dotless Master (14) | Finish 100 different levels on Master difficulty. | You finished 100 different levels on Master difficulty. | 35 |
+| `nb_ach_hard_flawless` | Flawless Count (14) | Finish a level on Master difficulty with no wasted moves and no hints. | You finished a level on Master difficulty with no wasted moves and no hints. | 20 |
+| `nb_ach_meet_kiki` | New Neighbor: Kiki (18) | Meet Kiki (level 7). | You met Kiki: it counts only the diagonals. | 10 |
+| `nb_ach_meet_durbi` | New Neighbor: Durbi (19) | Meet Durbi (level 21). | You met Durbi: it sees far with its binoculars. | 15 |
+| `nb_ach_meet_pofu` | New Neighbor: Pofu (18) | Meet Pofu (level 41). | You met Pofu: it counts all eight around it. | 20 |
+| `nb_ach_meet_puf` | New Neighbor: Puf (17) | Meet Puf (level 61). | You met Puf: it counts but is never counted. | 25 |
+| `nb_ach_meet_zipzip` | New Neighbor: Zipzip (20) | Meet Zipzip (level 81). | You met Zipzip: it counts in knight jumps. | 30 |
 | `nb_ach_daily_7` | Daily Streak: One Week (22) | Solve the Daily Puzzle 7 days in a row. | You solved the Daily Puzzle 7 days in a row. | 20 |
 | `nb_ach_daily_30` | Daily Streak: One Month (23) | Solve the Daily Puzzle 30 days in a row. | You solved the Daily Puzzle 30 days in a row. | 50 |
 | `nb_ach_daily_100` | Daily Streak: Hundred Days (26) | Solve the Daily Puzzle 100 days in a row. | You solved the Daily Puzzle 100 days in a row. | 100 |
@@ -113,11 +135,13 @@ Aşamalı (incremental) başarımlar: Play Games'te `nb_ach_local` (40 adım), `
 | `nb_ach_quick_hands` | Bölüm 15 saniyeden kısa sürede bitti |
 | `nb_ach_stubborn` | Aynı bölüm 10 kez baştan başlatıldı, sonra bitirildi |
 | `nb_ach_curious` | Basılı tutarak inceleme sayısı ≥ 50 |
-| `nb_ach_meet_kiki / durbi / pofu / puf / zipzip` | Karakterin tanışma kartı görüldü (9, 81, 161, 201, 241. bölüm) |
+| `nb_ach_hard_first / 25 / 100` | Usta zorluğunda bitirilen farklı kampanya bölümü sayısı ≥ 1 / 25 / 100 (öğretici 1–6 sayılmaz) |
+| `nb_ach_hard_flawless` | Usta zorluğunda bir bölüm hiç geri alma, baştan başlatma ve ipucu olmadan bitti |
+| `nb_ach_meet_kiki / durbi / pofu / puf / zipzip` | Karakterin tanışma kartı görüldü (7, 21, 41, 61, 81. bölüm) |
 | `nb_ach_daily_7 / 30 / 100` | Günlük seri 7 / 30 / 100 gün |
 | `nb_ach_home_100 / 500 / 2000` | Eve gönderilen toplam Naybor sayısı |
 
-Kaya (121. bölüm) için tanışma başarımı yok: Kaya alınamayan bir engel, komşu değil.
+Kaya (31. bölüm) için tanışma başarımı yok: Kaya alınamayan bir engel, komşu değil.
 
 ## İkon dosyaları
 
@@ -125,7 +149,7 @@ Başarım ikonları başka bir çalışmada üretilecek ve şuraya konacak: `doc
 
 | Platform | Boyut | Biçim | Not |
 |---|---|---|---|
-| Game Center | 1024 × 1024 | PNG, saydamlık yok, köşeler kare (Apple daire içine kendisi alır) | 29 başarım; liderlik tablosu görseli isteğe bağlı |
+| Game Center | 1024 × 1024 | PNG, saydamlık yok, köşeler kare (Apple daire içine kendisi alır) | 33 başarım; liderlik tablosu görseli isteğe bağlı |
 | Play Games | 512 × 512 | PNG | Aynı görselin küçültülmüşü. Play kilitli hâlini (gri) kendisi üretir. İkon yükleme API'den kaldırıldı; Console'dan elle yüklenir. |
 
 ## Kurulum notları

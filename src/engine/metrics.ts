@@ -21,6 +21,12 @@ export interface Metrics {
   deepTraps: number;
   rob: number;
   trapDepth: number;
+  /**
+   * "Büyük sayıdan başla" taktiğinin başarısızlık oranı (%): her adımda hazır olanlardan
+   * isteği en büyük olan alınır (eşitlikte rastgele). Tersten kurulan tahtalarda bu
+   * taktik kendiliğinden işe yarar; düşük değer "düşünmeden biter" demektir.
+   */
+  greedy: number;
   /** Başlangıçta hazır karakter sayısı. */
   readyAtStart: number;
   /** Çözücü bütçesi yetmediyse ölçüm güvenilmezdir. */
@@ -83,9 +89,34 @@ export function measure(c: Compiled, solver: Solver, rng: Rng, playouts = 300): 
     }
   }
 
+  // "Büyük sayıdan başla" oynanışları (rastgele oynanışlardan sonra: onların sayılarını değiştirmez).
+  const greedyPlayouts = Math.max(20, Math.round(playouts / 5));
+  let greedyFailures = 0;
+  for (let i = 0; i < greedyPlayouts; i++) {
+    let state = c.full;
+    while (state !== 0) {
+      const ready = lockedMask(c, state) !== 0 ? 0 : readyMask(c, state);
+      if (ready === 0) {
+        greedyFailures++;
+        break;
+      }
+      let top = -1;
+      let options: number[] = [];
+      for (const bit of bitsOf(ready)) {
+        const want = c.want[bit] as number;
+        if (want > top) {
+          top = want;
+          options = [bit];
+        } else if (want === top) options.push(bit);
+      }
+      state &= ~(1 << (options[Math.floor(rng() * options.length)] as number));
+    }
+  }
+
   return {
     traps,
     deepTraps,
+    greedy: Math.round((greedyFailures / greedyPlayouts) * 100),
     rob: Math.round((failures / playouts) * 1000) / 10,
     trapDepth: failures === 0 ? 0 : Math.round((depthSum / failures) * 100) / 100,
     readyAtStart: bitsOf(readyMask(c, c.full)).length,

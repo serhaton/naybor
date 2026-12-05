@@ -4,9 +4,12 @@
  */
 import { dailyPuzzle, type Level } from '@/engine';
 import { kv } from '@/services/storage';
+import type { Assist } from '@/store/settings';
 
 const PUZZLE_KEY = 'daily.puzzle.v1';
 const TRY_KEY = 'daily.second.v1';
+const START_KEY = 'daily.start.v1';
+const TIME_KEY = 'daily.time.v1';
 
 /** O günün tahtası: önbellekte varsa oradan, yoksa üretilir (aynı tarih her cihazda aynı tahtayı verir). */
 export function loadDailyLevel(dateKey: string): Level | null {
@@ -36,4 +39,44 @@ export function secondTryUsed(dateKey: string): boolean {
 
 export function markSecondTry(dateKey: string): void {
   kv.set(TRY_KEY, dateKey);
+}
+
+/**
+ * Bugünkü bulmacanın ilk açıldığı an (ms). Süre buradan ölçülür: çıkıp yeniden
+ * girmek ya da ikinci deneme saati sıfırlamaz.
+ */
+export function dailyStartedAt(dateKey: string, now: number): number {
+  try {
+    const saved = JSON.parse(kv.getString(START_KEY) ?? 'null') as { dateKey: string; at: number } | null;
+    if (saved && saved.dateKey === dateKey && typeof saved.at === 'number' && saved.at <= now) return saved.at;
+  } catch {
+    // Bozuk kayıt: saat şimdi başlar.
+  }
+  kv.set(START_KEY, JSON.stringify({ dateKey, at: now }));
+  return now;
+}
+
+export interface DailyTime {
+  dateKey: string;
+  /** Bulmacanın bitirildiği zorluk kademesi (hangi tabloya girdiği). */
+  assist: Assist;
+  /** İlk açılıştan bitişe kadar geçen süre (ms). */
+  ms: number;
+  /** Oyun servisine gönderildi mi? */
+  sent: boolean;
+}
+
+/** Bugünkü bitiş süresi (yoksa null). */
+export function loadDailyTime(dateKey: string): DailyTime | null {
+  try {
+    const saved = JSON.parse(kv.getString(TIME_KEY) ?? 'null') as DailyTime | null;
+    if (saved && saved.dateKey === dateKey && typeof saved.ms === 'number' && (saved.assist === 'easy' || saved.assist === 'normal' || saved.assist === 'master')) return saved;
+  } catch {
+    // yok say
+  }
+  return null;
+}
+
+export function saveDailyTime(time: DailyTime): void {
+  kv.set(TIME_KEY, JSON.stringify(time));
 }

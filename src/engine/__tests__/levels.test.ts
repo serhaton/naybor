@@ -10,6 +10,7 @@ import {
   createSolver,
   measure,
   metricsSeedFor,
+  TUTORIAL_LEVELS,
   planLevel,
   unpackLevel,
   verifySolution,
@@ -56,18 +57,30 @@ describe('360 seviye', () => {
     // Ölçümler yeniden hesaplanınca kayıttakiyle aynı ve hedef aralıkta.
     const metrics = measure(c, solver, createRng(metricsSeedFor(id)), 300);
     expect(metrics.reliable).toBe(true);
-    expect([metrics.rob, metrics.traps, metrics.deepTraps, metrics.trapDepth]).toEqual([...packed.m]);
+    expect([metrics.rob, metrics.traps, metrics.deepTraps, metrics.trapDepth, metrics.greedy]).toEqual([...packed.m]);
     expect(metrics.rob).toBeGreaterThanOrEqual(plan.rob[0]);
     expect(metrics.rob).toBeLessThanOrEqual(plan.rob[1]);
     expect(metrics.traps).toBeGreaterThanOrEqual(plan.minTraps);
     expect(metrics.deepTraps).toBeGreaterThanOrEqual(plan.minDeepTraps);
+    expect(metrics.greedy).toBeGreaterThanOrEqual(plan.minGreedy);
   });
 
-  test('ilk 8 seviye yalnızca Bobo ve tuzaksız', () => {
-    for (const packed of packs.slice(0, 8)) {
+  test('öğretici seviyeler yalnızca Bobo ve tuzaksız', () => {
+    for (const packed of packs.slice(0, TUTORIAL_LEVELS)) {
       expect(packed.t.every((t) => t[2] === 0)).toBe(true);
       expect(packed.m[0]).toBe(0);
     }
+  });
+
+  test('bütün türler ilk 81 seviyede gelir; aralarında en çok 20 seviye var', () => {
+    const firsts = Object.values(FIRST_LEVEL_OF).sort((a, b) => a - b);
+    expect(firsts[firsts.length - 1]).toBeLessThanOrEqual(81);
+    for (let i = 1; i < firsts.length; i++) expect((firsts[i] as number) - (firsts[i - 1] as number)).toBeLessThanOrEqual(20);
+  });
+
+  test('"büyük sayıdan başla" taktiği normal ve büyük seviyelerin çoğunda çıkmaza girer', () => {
+    const hard = packs.filter((p) => p.r === 'n' || p.r === 'b' || p.r === 'z');
+    expect(hard.every((p) => p.m[4] >= 50)).toBe(true);
   });
 
   test('dünya ortalamaları yükselen bir eğri çizer', () => {

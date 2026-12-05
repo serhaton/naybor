@@ -152,7 +152,8 @@ export const ads = {
    * Asla hata fırlatmaz.
    */
   showRewarded(): Promise<RewardedResult> {
-    if (fake) {
+    // Reklamsız sınama kipinde de ödül akışı gerçek gibi işler (yoksa hep "reklam yok" tesellisi görünür).
+    if (fake || DEV_NO_ADS) {
       lastFullscreenAt = Date.now();
       return new Promise((resolve) => setTimeout(() => resolve('earned'), FAKE_AD_MS));
     }

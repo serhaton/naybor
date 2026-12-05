@@ -12,7 +12,7 @@ Yerel derleme tarifleri Pengolo, Echo Trail ve Oyun Treni'nde çalışan tarifle
 - [ ] **AdMob içerik sınırı:** iki uygulamada da Ad content rating = G. (A-13)
 - [ ] **AdMob izin mesajı:** Privacy & messaging → European regulations mesajı oluşturuldu ve yayınlandı (iki uygulama için). (D-9)
 - [ ] **Satın alma:** `com.serhatonal.naybor.noads` (App Store, Non-Consumable) ve `noads` (Play, tek seferlik ürün) oluşturuldu; fiyat, iki dilde ad ve açıklama, inceleme görseli ve notu girildi. (E-1)
-- [ ] **Game Center:** 3 liderlik tablosu + 29 başarım oluşturuldu ([store/game-services.md](store/game-services.md)). (F-4)
+- [ ] **Game Center:** 3 liderlik tablosu + 33 başarım oluşturuldu ([store/game-services.md](store/game-services.md)). (F-4)
 - [ ] **Play Games:** ayrı Cloud projesi; kimlikler oluşturuldu ve `src/services/playGames.config.ts` içine yazıldı; proje kimliği `plugins/withPlayGames` ayarında; Türkçe dili eklendi; Saved Games açık; yapılandırma **yayınlandı**; ikonlar Console'dan yüklendi. (C-9, C-12)
 - [ ] **Android yükleme anahtarı:** `~/.android-keys/naybor-upload.jks` üretildi ve yedeklendi; `~/.gradle/gradle.properties` içinde dört satır var (aşağıda). (H-7)
 - [ ] **Play testçileri:** 12 testçi kapalı test listesinde ve License testing listesinde; 14 günün başlangıcı takvimde. (C-1, C-6)
@@ -67,7 +67,7 @@ grep -rniE "yakında|coming soon" src app locales
 ```
 
 - [ ] `src/services/links.ts` → `https://serhaton.com/naybor/<dil>/privacy.html`. (A-10, H-9)
-- [ ] Reklam kuralı sayıları (`src/services/ads.config.ts`) inceleme notu, destek ve gizlilik sayfalarıyla aynı: 1–8 reklamsız, 10. bölümden önce tam ekran yok, en sık 3 bölümde bir, en az 120 sn. (D-8)
+- [ ] Reklam kuralı sayıları (`src/services/ads.config.ts`) inceleme notu, destek ve gizlilik sayfalarıyla aynı: 1–8 reklamsız (öğretici 1–6), 10. bölümden önce tam ekran yok, en sık 3 bölümde bir, en az 120 sn. (D-8)
 
 ## 2. iOS: arşiv ve IPA
 
@@ -257,7 +257,7 @@ keytool -list -v -keystore ~/.android-keys/naybor-upload.jks -alias naybor-uploa
 - [ ] **App Privacy** yanıtları girildi ve **Publish** edildi; Privacy Policy URL iki dilde. (A-15)
 - [ ] Ekran görüntüleri: iPhone 6.9" (1320 × 2868), iPhone 6.3" (1206 × 2622), iPad 13" (2064 × 2752); iki dilde; oyun içi, fiyatsız, reklamsız, alfasız. ([store/screenshots.md](store/screenshots.md); A-8, A-9)
 - [ ] `noads` "Ready to Submit" ve sürüm sayfasında "In-App Purchases and Subscriptions" altında seçili. (B-11)
-- [ ] Game Center: 3 tablo + 29 başarım sürüme eklendi. (B-11)
+- [ ] Game Center: 3 tablo + 33 başarım sürüme eklendi. (B-11)
 - [ ] App Review Information: iletişim bilgileri; not yapıştırıldı, `[DEVICES AND OS VERSIONS]` dolduruldu, uzunluk ≤ 4000; ekran kaydı eklendi (ya da cümle silindi). (A-5, A-16, A-17)
 - [ ] Nottaki arayüz yazıları ve sayılar uygulamayla karşılaştırıldı. (A-18)
 - [ ] Derleme seçildi; "Manually release this version" tercih edildi (yayın günü AdMob işleri için).

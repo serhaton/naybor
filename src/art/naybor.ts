@@ -13,7 +13,8 @@
  */
 import type { Kind } from '@/engine/types';
 
-export type Mood = 'ready' | 'crowded' | 'locked';
+/** `calm`: Usta kipinde hazır ve kalabalık aynı, ifadesiz yüzle çizilir. */
+export type Mood = 'ready' | 'crowded' | 'locked' | 'calm';
 
 export interface SvgNode {
   tag: 'g' | 'path' | 'circle' | 'ellipse' | 'rect' | 'text';
@@ -35,6 +36,8 @@ export interface NayborOptions {
   blink?: boolean;
   /** Renk körlüğü dostu mod: tür rozeti ve daha kalın çizgiler. */
   colorBlind?: boolean;
+  /** Sayım noktaları gizlensin (Usta kipi): yalnızca istek sayısı görünür. */
+  hidePips?: boolean;
   /** Sayı ve noktalar gizlensin (albüm, simge, pazarlama görselleri). */
   bare?: boolean;
   colors: Record<Kind, { body: string; shade: string; ink: string }>;
@@ -222,6 +225,9 @@ function face(shape: Shape, kind: Kind, mood: Mood, blink: boolean, ink: string)
     const browY = eyeY - eyeR - (binocular ? 5.5 : 3.5);
     out.push(node('path', { d: `M${left - 8} ${browY - 2.5}L${left + 7} ${browY + 2.5}M${right + 8} ${browY - 2.5}L${right - 7} ${browY + 2.5}`, stroke: ink, strokeWidth: 3.4, strokeLinecap: 'round', fill: 'none' }));
     out.push(node('path', { d: `M42 ${mouthY + 6}Q50 ${mouthY - 1.5} 58 ${mouthY + 6}`, stroke: ink, strokeWidth: 3.2, strokeLinecap: 'round', fill: 'none' }));
+  } else if (mood === 'calm') {
+    // İfadesiz: düz, kısa bir ağız (hazır mı kalabalık mı belli etmez).
+    out.push(node('path', { d: `M43.5 ${mouthY + 3}H56.5`, stroke: ink, strokeWidth: 3.2, strokeLinecap: 'round', fill: 'none' }));
   } else {
     // Hazır: kocaman gülümseme.
     out.push(node('path', { d: `M40.5 ${mouthY}Q50 ${mouthY + 11} 59.5 ${mouthY}`, stroke: ink, strokeWidth: 3.2, strokeLinecap: 'round', fill: 'none' }));
@@ -356,7 +362,7 @@ export function drawNaybor(options: NayborOptions): SvgNode[] {
         String(want),
       ),
     );
-    out.push(...pips(count, want, shape.pipY, ink, options.accentColor, options.colorBlind === true));
+    if (!options.hidePips) out.push(...pips(count, want, shape.pipY, ink, options.accentColor, options.colorBlind === true));
   }
   if (options.colorBlind) out.push(...badge(kind, ink));
   return out;

@@ -35,7 +35,7 @@ function demoSave(): SaveData {
   save.home = { bobo: 612, kiki: 498, durbi: 231, pofu: 44 };
   for (let back = 1; back <= 6; back++) save.daily[shiftDay(-back)] = { stars: back % 3 === 0 ? 2 : 3, score: 520, trail: 'gggggggggggg', tries: 1 };
   save.bestStreak = 9;
-  save.counters = { inspects: 64, noUndoWins: 120, maxCombo: 5, fastestMs: 12_000, stubborn: 0, endlessWins: 7 };
+  save.counters = { inspects: 64, noUndoWins: 120, maxCombo: 5, fastestMs: 12_000, stubborn: 0, endlessWins: 7, hardFlawless: 0 };
   save.achievements = ['nb_ach_first_neighbor', 'nb_ach_local', 'nb_ach_world_1', 'nb_ach_world_2', 'nb_ach_world_3', 'nb_ach_world_4', 'nb_ach_spotless', 'nb_ach_combo_master', 'nb_ach_quick_hands', 'nb_ach_curious', 'nb_ach_meet_kiki', 'nb_ach_meet_durbi', 'nb_ach_meet_pofu', 'nb_ach_home_100', 'nb_ach_home_500'];
   save.updatedAt = 1;
   return save;

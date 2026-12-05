@@ -6,7 +6,7 @@ import { Alert, Platform, ScrollView, Switch, View } from 'react-native';
 import { AppText, Header, Icon, PressableScale, Screen, Segmented, type IconName } from '@/components/ui';
 import { APP_NAME } from '@/config';
 import { hasNoAds } from '@/data/products';
-import { useTranslation } from '@/i18n';
+import { useTranslation, type TranslationKey } from '@/i18n';
 import type { LanguagePreference } from '@/i18n/locale';
 import { showAdPrivacyOptions, useAdPrivacyOptions } from '@/services/ads';
 import { appVersion } from '@/services/appVersion';
@@ -16,7 +16,7 @@ import { links, openLink } from '@/services/links';
 import { review } from '@/services/review';
 import { restore, useStore } from '@/services/store';
 import { progress } from '@/store/progress';
-import { useSettings, type EarlyWarning } from '@/store/settings';
+import { useSettings, type Assist, type EarlyWarning } from '@/store/settings';
 import { HIT, radius, s, spacing, useTheme } from '@/theme';
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -132,7 +132,18 @@ export function SettingsScreen() {
         </Section>
 
         <Section title={t('settings.section.game')}>
-          <Toggle icon="check" label={t('settings.showReady')} hint={t('settings.showReady.hint')} value={settings.showReady} onChange={() => settings.toggle('showReady')} />
+          <Row icon="check" label={t('settings.assist')} hint={t(`settings.assist.${settings.assist}.hint` as TranslationKey)} />
+          <View style={{ paddingHorizontal: spacing.md, paddingBottom: spacing.md }}>
+            <Segmented<Assist>
+              value={settings.assist}
+              onChange={settings.setAssist}
+              options={[
+                { value: 'easy', label: t('settings.assist.easy') },
+                { value: 'normal', label: t('settings.assist.normal') },
+                { value: 'master', label: t('settings.assist.master') },
+              ]}
+            />
+          </View>
           <Toggle icon="eye" label={t('settings.colorBlind')} hint={t('settings.colorBlind.hint')} value={settings.colorBlind} onChange={() => settings.toggle('colorBlind')} />
           <Row icon="info" label={t('settings.earlyWarning')} hint={t('settings.earlyWarning.hint')} />
           <View style={{ paddingHorizontal: spacing.md, paddingBottom: spacing.md }}>

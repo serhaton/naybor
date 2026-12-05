@@ -29,6 +29,8 @@ export interface SaveData {
   met: Kind[];
   /** Tür → eve gönderilen sayısı. */
   home: Partial<Record<Kind, number>>;
+  /** Usta zorluğunda bitirilen kampanya seviyeleri (numaralar, sıralı). */
+  hard: number[];
   /** Kazanılan başarımlar. */
   achievements: string[];
   /** Günün Bulmacası sonuçları: tarih → sonuç (son 400 gün). */
@@ -48,6 +50,8 @@ export interface SaveData {
     stubborn: number;
     /** Sonsuz modda bitirilen tahta sayısı. */
     endlessWins: number;
+    /** Usta zorluğunda hiç boşa hamle ve ipucu olmadan bitirilen seviye sayısı. */
+    hardFlawless: number;
   };
   /** Son değişiklik (ms). */
   updatedAt: number;
@@ -61,10 +65,11 @@ export function emptySave(): SaveData {
     scores: {},
     met: ['bobo'],
     home: {},
+    hard: [],
     achievements: [],
     daily: {},
     bestStreak: 0,
-    counters: { inspects: 0, noUndoWins: 0, maxCombo: 1, fastestMs: 0, stubborn: 0, endlessWins: 0 },
+    counters: { inspects: 0, noUndoWins: 0, maxCombo: 1, fastestMs: 0, stubborn: 0, endlessWins: 0, hardFlawless: 0 },
     updatedAt: 0,
   };
 }
@@ -108,6 +113,9 @@ export function sanitizeSave(input: unknown): SaveData {
   if (Array.isArray(input.achievements)) {
     save.achievements = [...new Set(input.achievements.filter((id): id is string => typeof id === 'string' && id.length < 64))].sort();
   }
+  if (Array.isArray(input.hard)) {
+    save.hard = [...new Set(input.hard.filter((id): id is number => Number.isInteger(id) && id >= 1 && id <= 360))].sort((x, y) => x - y);
+  }
   if (isObject(input.daily)) {
     const keys = Object.keys(input.daily).filter((key) => DATE_KEY.test(key)).sort().slice(-400);
     for (const key of keys) {
@@ -133,6 +141,7 @@ export function sanitizeSave(input: unknown): SaveData {
       fastestMs: Math.floor(num(c.fastestMs)),
       stubborn: Math.floor(num(c.stubborn)),
       endlessWins: Math.floor(num(c.endlessWins)),
+      hardFlawless: Math.floor(num(c.hardFlawless)),
     };
   }
   save.updatedAt = num(input.updatedAt);
@@ -180,6 +189,7 @@ export function mergeSaves(a: SaveData, b: SaveData): SaveData {
     scores: maxMap(a.scores, b.scores),
     met: [...new Set([...a.met, ...b.met])],
     home,
+    hard: [...a.hard, ...b.hard],
     achievements: [...new Set([...a.achievements, ...b.achievements])],
     daily,
     bestStreak: Math.max(a.bestStreak, b.bestStreak),
@@ -190,6 +200,7 @@ export function mergeSaves(a: SaveData, b: SaveData): SaveData {
       fastestMs: fastest.length > 0 ? Math.min(...fastest) : 0,
       stubborn: Math.max(a.counters.stubborn, b.counters.stubborn),
       endlessWins: Math.max(a.counters.endlessWins, b.counters.endlessWins),
+      hardFlawless: Math.max(a.counters.hardFlawless, b.counters.hardFlawless),
     },
     updatedAt: Math.max(a.updatedAt, b.updatedAt),
   });

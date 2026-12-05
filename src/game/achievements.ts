@@ -13,6 +13,17 @@ export const leaderboards = {
   dailyStreak: 'nb_lb_daily_streak',
 } as const;
 
+/**
+ * Günün Bulmacası süre tabloları: zorluk kademesi başına bir tane. Her gün
+ * sıfırlanır (Game Center'da yinelenen tablo); skor salise cinsinden süredir,
+ * küçük olan öndedir.
+ */
+export const dailyTimeBoards = {
+  easy: 'nb_lb_daily_time_easy',
+  normal: 'nb_lb_daily_time_normal',
+  master: 'nb_lb_daily_time_master',
+} as const;
+
 export interface AchievementContext {
   save: SaveData;
   /** Güncel günlük seri. */
@@ -52,6 +63,10 @@ export const achievements: readonly Achievement[] = [
   { id: 'nb_ach_quick_hands', key: 'quickHands', icon: 'bolt', earned: ({ save }) => save.counters.fastestMs > 0 && save.counters.fastestMs < 15_000 },
   { id: 'nb_ach_stubborn', key: 'stubborn', icon: 'flame', earned: ({ save }) => save.counters.stubborn >= 1 },
   { id: 'nb_ach_curious', key: 'curious', icon: 'eye', earned: ({ save }) => save.counters.inspects >= 50 },
+  { id: 'nb_ach_hard_first', key: 'hardFirst', icon: 'eye', earned: ({ save }) => save.hard.length >= 1 },
+  { id: 'nb_ach_hard_25', key: 'hard25', icon: 'eye', earned: ({ save }) => save.hard.length >= 25 },
+  { id: 'nb_ach_hard_100', key: 'hard100', icon: 'crown', earned: ({ save }) => save.hard.length >= 100 },
+  { id: 'nb_ach_hard_flawless', key: 'hardFlawless', icon: 'star', earned: ({ save }) => save.counters.hardFlawless >= 1 },
   { id: 'nb_ach_meet_kiki', key: 'meetKiki', icon: 'kiki', earned: ({ save }) => save.met.includes('kiki') },
   { id: 'nb_ach_meet_durbi', key: 'meetDurbi', icon: 'durbi', earned: ({ save }) => save.met.includes('durbi') },
   { id: 'nb_ach_meet_pofu', key: 'meetPofu', icon: 'pofu', earned: ({ save }) => save.met.includes('pofu') },

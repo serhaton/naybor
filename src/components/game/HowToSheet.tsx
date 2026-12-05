@@ -23,7 +23,7 @@ export function HowToSheet({ onClose }: { onClose: () => void }) {
       </AppText>
       {ROWS.map((row, index) => (
         <View key={index} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-          <Naybor kind={index === 4 ? 'kiki' : 'bobo'} size={s(56)} want={row.want} count={row.count} mood={row.mood} outline={index === 2} alive={false} />
+          <Naybor kind={index === 4 ? 'kiki' : 'bobo'} size={s(56)} want={row.want} count={row.count} mood={row.mood} alive={false} />
           <AppText variant="body" style={{ flex: 1 }}>
             {t(`howto.${index + 1}` as TranslationKey)}
           </AppText>

@@ -4,10 +4,16 @@
  */
 import { useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
-import Animated, { FadeIn, FadeOut, ZoomIn } from 'react-native-reanimated';
+import Animated, { Easing, FadeIn, FadeOut, Keyframe } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { radius, s, shadow, spacing, useTheme } from '@/theme';
+
+/** Kart sakin gelir: hafifçe büyüyerek belirir, yaylanmaz (göz yormasın). */
+const CardIn = new Keyframe({
+  0: { opacity: 0, transform: [{ scale: 0.94 }] },
+  100: { opacity: 1, transform: [{ scale: 1 }], easing: Easing.out(Easing.cubic) },
+}).duration(200);
 
 export function Sheet({
   children,
@@ -39,7 +45,7 @@ export function Sheet({
         importantForAccessibility="no"
       />
       <Animated.View
-        entering={ZoomIn.springify().damping(16).stiffness(220)}
+        entering={CardIn}
         accessibilityViewIsModal
         style={[
           styles.card,

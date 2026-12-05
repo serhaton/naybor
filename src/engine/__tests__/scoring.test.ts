@@ -14,13 +14,17 @@ describe('puan ve yıldız', () => {
     expect(removalPoints(5)).toBe(50);
   });
 
-  test('yıldızlar', () => {
-    expect(starsFor({ undos: 0, hints: 0, rescues: 0 })).toBe(3);
-    expect(starsFor({ undos: 1, hints: 0, rescues: 0 })).toBe(2);
-    expect(starsFor({ undos: 3, hints: 0, rescues: 0 })).toBe(2);
-    expect(starsFor({ undos: 4, hints: 0, rescues: 0 })).toBe(1);
-    expect(starsFor({ undos: 0, hints: 1, rescues: 0 })).toBe(1);
-    expect(starsFor({ undos: 0, hints: 0, rescues: 1 })).toBe(1);
+  test('yıldızlar: isabet %90 ve üstü 3, %70 ve üstü 2, altı 1; ipucu ve kurtarma 1', () => {
+    expect(starsFor({ total: 10, wasted: 0, hints: 0, rescues: 0 })).toBe(3);
+    expect(starsFor({ total: 10, wasted: 1, hints: 0, rescues: 0 })).toBe(3);
+    expect(starsFor({ total: 10, wasted: 2, hints: 0, rescues: 0 })).toBe(2);
+    expect(starsFor({ total: 10, wasted: 4, hints: 0, rescues: 0 })).toBe(2);
+    expect(starsFor({ total: 10, wasted: 5, hints: 0, rescues: 0 })).toBe(1);
+    // Küçük tahtada tek boşa hamle 3 yıldızı götürür.
+    expect(starsFor({ total: 6, wasted: 1, hints: 0, rescues: 0 })).toBe(2);
+    expect(starsFor({ total: 6, wasted: 3, hints: 0, rescues: 0 })).toBe(1);
+    expect(starsFor({ total: 10, wasted: 0, hints: 1, rescues: 0 })).toBe(1);
+    expect(starsFor({ total: 10, wasted: 0, hints: 0, rescues: 1 })).toBe(1);
   });
 
   test('seviye sonu: yıldız başına 100, ikiye katlama hepsini ikiler', () => {

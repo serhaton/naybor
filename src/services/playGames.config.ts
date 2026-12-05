@@ -15,6 +15,9 @@ export const playGamesIds: Readonly<Record<string, string>> = {
   nb_lb_total_score: '',
   nb_lb_total_stars: '',
   nb_lb_daily_streak: '',
+  nb_lb_daily_time_easy: '',
+  nb_lb_daily_time_normal: '',
+  nb_lb_daily_time_master: '',
 
   // Başarımlar
   nb_ach_first_neighbor: '',
@@ -35,6 +38,10 @@ export const playGamesIds: Readonly<Record<string, string>> = {
   nb_ach_quick_hands: '',
   nb_ach_stubborn: '',
   nb_ach_curious: '',
+  nb_ach_hard_first: '',
+  nb_ach_hard_25: '',
+  nb_ach_hard_100: '',
+  nb_ach_hard_flawless: '',
   nb_ach_meet_kiki: '',
   nb_ach_meet_durbi: '',
   nb_ach_meet_pofu: '',

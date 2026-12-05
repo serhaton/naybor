@@ -36,6 +36,7 @@ for (let world = 1; world <= WORLD_COUNT; world++) {
       solverBudget: 600_000,
       minTraps: plan.minTraps,
       minDeepTraps: plan.minDeepTraps,
+      minGreedy: plan.minGreedy,
       maxFreeRatio: plan.role === 'tutorial' ? 1 : 0.2,
       minKinds: plan.minKinds,
       maxShare: plan.maxShare,
@@ -50,14 +51,14 @@ for (let world = 1; world <= WORLD_COUNT; world++) {
     const signature = JSON.stringify(chosen.level.tiles);
     if (seen.has(signature)) console.error(`SEVİYE ${id}: aynı tahta ikinci kez üretildi`);
     seen.add(signature);
-    const { rob, traps, deepTraps, trapDepth } = chosen.metrics;
-    packed.push(packLevel(id, chosen.level, [rob, traps, deepTraps, trapDepth], ROLE_CODE[plan.role]));
+    const { rob, traps, deepTraps, trapDepth, greedy } = chosen.metrics;
+    packed.push(packLevel(id, chosen.level, [rob, traps, deepTraps, trapDepth, greedy], ROLE_CODE[plan.role]));
   }
   writeFileSync(join(OUT, `world${world}.json`), JSON.stringify(packed).replace(/\},\{"id"/g, '},\n{"id"') + '\n');
   const robs = packed.map((p) => p.m[0]);
   const mean = (values: number[]) => (values.reduce((a, b) => a + b, 0) / Math.max(1, values.length)).toFixed(1);
   console.log(
-    `Dünya ${world}: ${packed.length} seviye, ROB ort. ${mean(robs)} (en az ${Math.min(...robs)}, en çok ${Math.max(...robs)}), tuzak ort. ${mean(packed.map((p) => p.m[1]))}, derin tuzak ort. ${mean(packed.map((p) => p.m[2]))}, derinlik ort. ${mean(packed.map((p) => p.m[3]))}, ${((Date.now() - started) / 1000).toFixed(1)} sn`,
+    `Dünya ${world}: ${packed.length} seviye, ROB ort. ${mean(robs)} (en az ${Math.min(...robs)}, en çok ${Math.max(...robs)}), tuzak ort. ${mean(packed.map((p) => p.m[1]))}, derin tuzak ort. ${mean(packed.map((p) => p.m[2]))}, derinlik ort. ${mean(packed.map((p) => p.m[3]))}, büyükten-başla başarısızlığı ort. %${mean(packed.map((p) => p.m[4]))}, ${((Date.now() - started) / 1000).toFixed(1)} sn`,
   );
 }
 if (failures > 0) {

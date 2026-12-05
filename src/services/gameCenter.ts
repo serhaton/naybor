@@ -78,6 +78,13 @@ export const gameCenter = {
     return native.submitScore(id, Math.max(0, Math.floor(score))).catch(() => false);
   },
 
+  /** Oyuncunun tablodaki sırası (günlük tabloda bugünkü dönem). Bilinmiyorsa `null`. */
+  loadRank(leaderboardId: string): Promise<{ rank: number; total: number } | null> {
+    const id = platformId(leaderboardId);
+    if (!native?.loadRank || !id || !useGameCenter.getState().signedIn) return Promise.resolve(null);
+    return native.loadRank(id).catch(() => null);
+  },
+
   /** Başarımı tamamlanmış olarak bildirir (tekrar bildirmek zararsızdır). */
   reportAchievement(achievementId: string): Promise<boolean> {
     const id = platformId(achievementId);

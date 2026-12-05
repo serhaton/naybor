@@ -12,13 +12,13 @@ export interface PackedLevel {
   t: PackedTile[];
   /** Çözüm: t dizinleri. */
   s: number[];
-  /** Ölçümler: [ROB %, tuzak, derin tuzak, tuzak derinliği]. */
-  m: readonly [number, number, number, number];
+  /** Ölçümler: [ROB %, tuzak, derin tuzak, tuzak derinliği, "büyük sayıdan başla" başarısızlığı %]. */
+  m: readonly [number, number, number, number, number];
   /** Rol: n(ormal) b(ig) r(breather) z(ekâ) t(each) u(tutorial). */
   r: string;
 }
 
-export function packLevel(id: number, level: Level, metrics: readonly [number, number, number, number], role: string): PackedLevel {
+export function packLevel(id: number, level: Level, metrics: PackedLevel['m'], role: string): PackedLevel {
   return {
     id,
     w: level.w,

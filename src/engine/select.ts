@@ -25,6 +25,8 @@ export interface SelectOptions {
   minReady?: number;
   /** En az bu kadar derin tuzak olsun. */
   minDeepTraps?: number;
+  /** "Büyük sayıdan başla" taktiği en az bu oranda (%) başarısız olsun. */
+  minGreedy?: number;
   /** En az bu kadar farklı karakter türü olsun. */
   minKinds?: number;
   /** Tek bir türün en çok payı (0–1). */
@@ -76,6 +78,7 @@ export function selectLevel(spec: GenSpec, baseSeed: number, options: SelectOpti
     if (!metrics.reliable) continue;
     if (options.minTraps !== undefined && metrics.traps < options.minTraps) continue;
     if (options.minDeepTraps !== undefined && metrics.deepTraps < options.minDeepTraps) continue;
+    if (options.minGreedy !== undefined && metrics.greedy < options.minGreedy) continue;
     if (options.minReady !== undefined && metrics.readyAtStart < options.minReady) continue;
     const distance = metrics.rob < lo ? lo - metrics.rob : metrics.rob > hi ? metrics.rob - hi : 0;
     if (distance < bestDistance) {

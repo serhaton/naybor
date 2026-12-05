@@ -11,6 +11,8 @@ export interface GameCenterNative {
   authenticate(): Promise<{ authenticated: boolean; alias?: string | null }>;
   submitScore(leaderboardId: string, score: number): Promise<boolean>;
   reportAchievement(achievementId: string, percent: number): Promise<boolean>;
+  /** Oyuncunun tablodaki sırası (günlük tabloda bugünkü). Skoru yoksa `null`. Eski derlemelerde ve Android'de bulunmayabilir. */
+  loadRank?(leaderboardId: string): Promise<{ rank: number; total: number; score: number } | null>;
   show(kind: 'leaderboards' | 'achievements' | 'leaderboard', leaderboardId: string | null): Promise<boolean>;
   /**
    * Başka bir uygulama şu an ses çalıyor mu (müzik, podcast)? Game Center'la

@@ -23,6 +23,8 @@ export interface Session {
   maxCombo: number;
   lastMoveAt: number | null;
   undosUsed: number;
+  /** Yapılan bütün çıkarma hamleleri: geri alınanlar ve önceki denemeler dahil (yıldız hesabı). */
+  moves: number;
   /** Kalan geri alma hakkı; sınırsızsa Infinity. */
   undosLeft: number;
   hintsUsed: number;
@@ -43,7 +45,8 @@ export interface SessionRules {
   freeUndos: number;
 }
 
-export function startSession(c: Compiled, rules: SessionRules): Session {
+/** `movesBefore`: baştan başlatılan önceki denemelerde yapılan hamleler (yıldız hesabında boşa gider). */
+export function startSession(c: Compiled, rules: SessionRules, movesBefore = 0): Session {
   return {
     present: c.full,
     history: [],
@@ -52,6 +55,7 @@ export function startSession(c: Compiled, rules: SessionRules): Session {
     maxCombo: 0,
     lastMoveAt: null,
     undosUsed: 0,
+    moves: movesBefore,
     undosLeft: rules.unlimitedUndo ? Infinity : rules.freeUndos,
     hintsUsed: 0,
     rescues: 0,
@@ -91,6 +95,7 @@ export function tapBit(session: Session, c: Compiled, bit: number, now: number):
       combo,
       maxCombo: Math.max(session.maxCombo, combo),
       lastMoveAt: now,
+      moves: session.moves + 1,
       hintBit: -1,
       trail: session.trail + 'g',
       lastGain: { points: gained, combo, bit, serial: (session.lastGain?.serial ?? 0) + 1 },
@@ -169,8 +174,10 @@ export function rescue(session: Session, c: Compiled, solver: Solver): Session {
   };
 }
 
-export function starsOf(session: Session): 1 | 2 | 3 {
-  return starsFor({ undos: session.undosUsed, hints: session.hintsUsed, rescues: session.rescues });
+/** O ana kadarki boşa hamlelerle, tahta buradan hatasız biterse alınacak yıldız. */
+export function starsOf(session: Session, c: Compiled): 1 | 2 | 3 {
+  const kept = c.n - popcount(session.present);
+  return starsFor({ total: c.n, wasted: session.moves - kept, hints: session.hintsUsed, rescues: session.rescues });
 }
 
 export function remaining(session: Session): number {

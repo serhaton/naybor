@@ -44,13 +44,15 @@ export interface NayborProps {
   mood?: Mood;
   /** Hazır çerçevesi (ayar kapalıysa çizilmez). */
   outline?: boolean;
+  /** Sayım noktaları olmadan (Usta kipi). */
+  hidePips?: boolean;
   /** Sayı ve noktalar olmadan (albüm, kartlar). */
   bare?: boolean;
   /** Göz kırpsın mı? */
   alive?: boolean;
 }
 
-export const Naybor = memo(function Naybor({ kind, size, want = 0, count = 0, mood = 'ready', outline = false, bare = false, alive = true }: NayborProps) {
+export const Naybor = memo(function Naybor({ kind, size, want = 0, count = 0, mood = 'ready', outline = false, hidePips = false, bare = false, alive = true }: NayborProps) {
   const { colors } = useTheme();
   const colorBlind = useSettings((s) => s.colorBlind);
   const [blink, setBlink] = useState(false);
@@ -84,6 +86,7 @@ export const Naybor = memo(function Naybor({ kind, size, want = 0, count = 0, mo
     count,
     mood,
     outline,
+    hidePips,
     bare,
     blink: blink && mood !== 'locked',
     colorBlind,

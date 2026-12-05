@@ -10,7 +10,7 @@
 import { router } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BackHandler, Share, View, type LayoutChangeEvent } from 'react-native';
-import Animated, { FadeIn, FadeOut, ZoomIn, useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, FadeIn, FadeOut, Keyframe, ZoomIn, useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 
 import { Board } from '@/components/board/Board';
 import { AdBanner } from '@/components/game/AdBanner';
@@ -25,20 +25,21 @@ import { isBigLevel } from '@/data/levels';
 import { hasNoAds } from '@/data/products';
 import { HELP, LEVEL_COUNT, TUTORIAL_LEVELS, compile, countOf, createSolver, finalScore, readyMask, worldOf, type EndlessDifficulty, type Kind, type Level, type Tile } from '@/engine';
 import { dailyStreak, shareText } from '@/game/daily';
-import { markSecondTry, secondTryUsed } from '@/game/dailyLocal';
+import { dailyStartedAt, markSecondTry, saveDailyTime, secondTryUsed } from '@/game/dailyLocal';
 import { applyHint, canUndo, grantUndos, remaining, rescue, startSession, starsOf, tapBit, undo, type Session } from '@/game/session';
 import { HOLD_LEVEL, POINTER_LEVELS, nearCharacterIntro, tipFor, unmetKinds } from '@/game/tips';
 import { useTranslation, type TranslationKey } from '@/i18n';
 import { ads } from '@/services/ads';
 import { audio } from '@/services/audio';
 import { todayKey } from '@/services/clock';
+import { syncDailyRank } from '@/services/dailyRank';
 import { devDriver, useDevDriver } from '@/services/devDriver';
 import { haptics } from '@/services/haptics';
 import { music } from '@/services/music';
 import { review } from '@/services/review';
 import { useStore } from '@/services/store';
 import { progress } from '@/store/progress';
-import { earlyWarningOn, freeHintsLeft, useSettings } from '@/store/settings';
+import { LATE_WARNING_MOVES, freeHintsLeft, useSettings, warningMode } from '@/store/settings';
 import { radius, s, shadow, spacing, useTheme, worldTints } from '@/theme';
 
 export interface GameDemo {
@@ -75,6 +76,8 @@ interface Outcome {
   best: boolean;
   doubled: boolean;
   streak: number;
+  /** Günün Bulmacası: ilk açılıştan bitişe süre (ms); yoksa 0. */
+  timeMs: number;
 }
 
 /** Şimdiki zaman (ms). */
@@ -140,6 +143,7 @@ export function GameScreen({ mode, level, levelId = 0, dateKey = '', practice = 
           best: false,
           doubled: false,
           streak: 0,
+          timeMs: 0,
         }
       : null,
   );
@@ -162,6 +166,9 @@ export function GameScreen({ mode, level, levelId = 0, dateKey = '', practice = 
   useEffect(() => music.play(mode === 'daily' ? 'daily' : 'play'), [mode]);
   useEffect(() => {
     startedAt.current = clock();
+    // Günün Bulmacası'nın saati ilk açılışta başlar ve cihazda saklanır.
+    if (mode === 'daily' && !practice && !demo) dailyStartedAt(dateKey, clock());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const say = (text: string, tone: 'info' | 'warn' = 'info') => {
@@ -179,7 +186,9 @@ export function GameScreen({ mode, level, levelId = 0, dateKey = '', practice = 
   // Çıkmaz penceresi yalnızca durum gerçekten çıkmazken görünür (geri alınca kendiliğinden kapanır).
   const activeSheet: SheetName = meetQueue.length > 0 ? 'meet' : sheet === 'stuck' && session.status !== 'stuck' ? 'none' : sheet;
   const playing = session.status === 'playing' && activeSheet === 'none';
-  const warningOn = !tutorial && earlyWarningOn(settings.earlyWarning, mode === 'campaign' ? world : 9);
+  // Öğretici seviyeler nokta ve gülümsemeyle öğretir: Usta kipi orada Normal gibi davranır.
+  const assist = tutorial && settings.assist === 'master' ? 'normal' : settings.assist;
+  const warning = tutorial ? 'never' : warningMode(settings.earlyWarning, mode === 'campaign' ? world : 9);
   const dayKey = todayKey();
   const hintsPerDay = noAds ? HELP.freeHintsPerDayNoAds : HELP.freeHintsPerDay;
   const freeHints = freeHintsLeft(settings, dayKey, hintsPerDay);
@@ -192,10 +201,11 @@ export function GameScreen({ mode, level, levelId = 0, dateKey = '', practice = 
     if (session.status === 'won') {
       if (finished.current) return;
       finished.current = true;
-      const stars = starsOf(session);
+      const stars = starsOf(session, compiled);
       const score = finalScore(session.points, stars, false);
       let best = false;
       let streak = 0;
+      let timeMs = 0;
       if (!practice) {
         progress.addHome(tiles.filter((tile) => tile.kind !== 'kaya').map((tile) => tile.kind));
         progress.noteCombo(session.maxCombo);
@@ -208,6 +218,8 @@ export function GameScreen({ mode, level, levelId = 0, dateKey = '', practice = 
           noUndo: session.undosUsed === 0,
           durationMs: clock() - startedAt.current,
           restarts: attempt,
+          hard: assist === 'master',
+          flawless: session.moves === compiled.n && session.hintsUsed === 0 && session.rescues === 0,
         });
         best = result.improved && !result.firstTime;
       } else if (mode === 'daily' && !practice) {
@@ -218,10 +230,15 @@ export function GameScreen({ mode, level, levelId = 0, dateKey = '', practice = 
           tries: secondTryUsed(dateKey) ? 2 : 1,
         });
         streak = dailyStreak(progress.get().daily, dateKey);
+        // Süre, oyuncunun zorluk kademesindeki günlük tabloya girer.
+        const now = clock();
+        timeMs = Math.max(1000, now - dailyStartedAt(dateKey, now));
+        saveDailyTime({ dateKey, assist: settings.assist, ms: timeMs, sent: false });
+        void syncDailyRank();
       } else if (mode === 'endless') {
         progress.completeEndless();
       }
-      setOutcome({ stars, score, best, doubled: false, streak });
+      setOutcome({ stars, score, best, doubled: false, streak, timeMs });
       const timer = setTimeout(() => {
         audio.play(mode === 'campaign' && isBigLevel(levelId) ? 'bigwin' : 'win');
         haptics.success();
@@ -239,10 +256,13 @@ export function GameScreen({ mode, level, levelId = 0, dateKey = '', practice = 
       return () => clearTimeout(timer);
     }
     setWarn(false);
-    if (!warningOn || session.history.length === 0) return;
+    if (warning === 'never' || session.history.length === 0) return;
+    // Gecikmeli kipte: çözümsüz hale geldikten sonra birkaç hamle daha yapılmış olmalı.
+    const before = warning === 'late' ? session.history[session.history.length - LATE_WARNING_MOVES] : undefined;
+    if (warning === 'late' && !before) return;
     // Çözücü ağır olabilir: çıkış animasyonu başladıktan sonra sorulur.
     const timer = setTimeout(() => {
-      if (solver.solvable(session.present) === false) {
+      if (solver.solvable(session.present) === false && (!before || solver.solvable(before.present) === false)) {
         setWarn(true);
         haptics.bump();
         say(t('game.warning'), 'warn');
@@ -282,12 +302,14 @@ export function GameScreen({ mode, level, levelId = 0, dateKey = '', practice = 
         serial: (previous?.serial ?? 0) + 1,
       }));
       say(
-        t('game.notReady.crowded', {
-          name: nameOf(tile.kind),
-          want: tile.want,
-          count,
-          extra: count - tile.want,
-        }),
+        assist === 'master'
+          ? t('game.notReady.plain', { name: nameOf(tile.kind) })
+          : t('game.notReady.crowded', {
+              name: nameOf(tile.kind),
+              want: tile.want,
+              count,
+              extra: count - tile.want,
+            }),
       );
     }
   };
@@ -314,6 +336,7 @@ export function GameScreen({ mode, level, levelId = 0, dateKey = '', practice = 
       count,
       extra: count - tile.want,
     };
+    if (assist === 'master' && count >= tile.want) return t('game.inspect.plain', params);
     if (count === tile.want) return t('game.inspect.ready', params);
     return count > tile.want ? t('game.inspect.crowded', params) : t('game.inspect.locked', params);
   })();
@@ -360,9 +383,10 @@ export function GameScreen({ mode, level, levelId = 0, dateKey = '', practice = 
 
   const moreUndos = () => {
     void watch(() => {
-      setSession((current) => undo(grantUndos(current, HELP.undosPerAd), compiled));
-      audio.play('undo');
-      setSheet('none');
+      // Söz verilen hakların hepsi oyuncuya kalır; geri almayı kendisi yapar.
+      setSession((current) => grantUndos(current, HELP.undosPerAd));
+      audio.play('coin');
+      setSheet((current) => (current === 'undo' ? 'none' : current));
     }, true).then(() => setSheet((current) => (current === 'undo' ? 'none' : current)));
   };
 
@@ -399,7 +423,7 @@ export function GameScreen({ mode, level, levelId = 0, dateKey = '', practice = 
   const restart = () => {
     finished.current = false;
     startedAt.current = clock();
-    setSession(startSession(compiled, rules));
+    setSession((current) => startSession(compiled, rules, current.moves));
     setAttempt((value) => value + 1);
     setOutcome(null);
     setWarn(false);
@@ -553,6 +577,8 @@ export function GameScreen({ mode, level, levelId = 0, dateKey = '', practice = 
   const subtitle = mode === 'campaign' ? t(`world.${world}` as TranslationKey) : mode === 'endless' && difficulty ? t(`endless.${difficulty}` as TranslationKey) : '';
   const tipKey = mode === 'campaign' ? tipFor(levelId) : null;
   const left = remaining(session);
+  // İsabet: gereken hamle / (gereken + boşa giden). Yıldızların neden düştüğünü gösterir.
+  const accuracy = Math.floor((compiled.n / Math.max(1, compiled.n + session.moves - (compiled.n - left))) * 100);
 
   const pointer = (() => {
     if (mode !== 'campaign' || !playing || demo || inspected !== null) return null;
@@ -745,7 +771,12 @@ export function GameScreen({ mode, level, levelId = 0, dateKey = '', practice = 
                 {subtitle}
               </AppText>
             ) : null}
-            <Stars count={starsOf(session)} size={14} />
+            <Stars count={starsOf(session, compiled)} size={14} />
+            {accuracy < 100 ? (
+              <AppText variant="caption" color={colors.muted} accessibilityLabel={t('game.accuracy', { n: accuracy })}>
+                {language === 'tr' ? `%${accuracy}` : `${accuracy}%`}
+              </AppText>
+            ) : null}
           </View>
         </View>
         <ScorePill
@@ -774,7 +805,7 @@ export function GameScreen({ mode, level, levelId = 0, dateKey = '', practice = 
             present={session.present}
             width={area.width}
             height={area.height}
-            showReady={settings.showReady}
+            assist={assist}
             hintBit={session.hintBit}
             inspected={inspected}
             onTap={onTap}
@@ -852,6 +883,12 @@ export function GameScreen({ mode, level, levelId = 0, dateKey = '', practice = 
   );
 }
 
+/** 83 000 ms → "1:23". */
+export function formatDuration(ms: number): string {
+  const seconds = Math.round(ms / 1000);
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+}
+
 /** Puan ve seri çarpanı: hamle geldikçe hafifçe zıplar. */
 function ScorePill({ points, combo, serial, label, comboLabel }: { points: number; combo: number; serial: number; label: string; comboLabel: string | null }) {
   const { colors } = useTheme();
@@ -878,6 +915,12 @@ function ScorePill({ points, combo, serial, label, comboLabel }: { points: numbe
     </View>
   );
 }
+
+/** Yıldız sakin gelir: kısa bir büyüme ve belirme, zıplama yok. */
+const StarIn = new Keyframe({
+  0: { opacity: 0, transform: [{ scale: 0.7 }] },
+  100: { opacity: 1, transform: [{ scale: 1 }], easing: Easing.out(Easing.cubic) },
+}).duration(240);
 
 /** Seviye sonu kartı: yıldızlar tek tek gelir, puan yazılır, sonraki adım seçilir. */
 function CompleteSheet({
@@ -965,7 +1008,7 @@ function CompleteSheet({
             }}
           >
             {index <= shown ? (
-              <Animated.View entering={ZoomIn.springify().damping(8).stiffness(220)}>
+              <Animated.View entering={StarIn}>
                 <Icon name="star" size={index === 2 ? 60 : 48} color={colors.star} />
               </Animated.View>
             ) : (
@@ -991,6 +1034,11 @@ function CompleteSheet({
         <AppText variant="display" color={outcome.doubled ? colors.good : colors.ink}>
           {outcome.score}
         </AppText>
+        {mode === 'daily' && outcome.timeMs > 0 ? (
+          <AppText variant="label" color={colors.muted}>
+            {t('complete.time', { time: formatDuration(outcome.timeMs) })}
+          </AppText>
+        ) : null}
         {mode === 'daily' && outcome.streak > 0 ? (
           <AppText variant="label" color={colors.primary}>
             {t('complete.streak', { n: outcome.streak })}

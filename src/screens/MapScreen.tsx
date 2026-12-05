@@ -11,7 +11,7 @@ import { Naybor } from '@/components/character/Naybor';
 import { AdBanner } from '@/components/game/AdBanner';
 import { AppText, Header, Icon, PressableScale, Screen, Stars } from '@/components/ui';
 import { isBigLevel } from '@/data/levels';
-import { LEVELS_PER_WORLD, WORLDS, WORLD_COUNT, firstLevelOfWorld, worldOf, type Kind } from '@/engine';
+import { LEVELS_PER_WORLD, WORLD_COUNT, firstLevelOfWorld, worldOf, type Kind } from '@/engine';
 import { highestUnlocked, worldCompleted, worldStars } from '@/game/save';
 import { useTranslation, type TranslationKey } from '@/i18n';
 import { useProgress } from '@/store/progress';
@@ -86,7 +86,6 @@ export function MapScreen() {
       const worldOpen = unlocked >= first;
       const expanded = open === world && worldOpen;
       const completed = worldCompleted(save, world);
-      const newKind = (WORLDS[world - 1] as (typeof WORLDS)[number]).newKind;
       return (
         <View style={[{ backgroundColor: isDark ? tint.dark : tint.light, borderRadius: radius.lg, marginBottom: spacing.md, overflow: 'hidden', borderWidth: s(2), borderColor: world === currentWorld ? tint.accent : 'transparent' }, shadow.card]}>
           <PressableScale
@@ -103,7 +102,7 @@ export function MapScreen() {
           >
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md, opacity: worldOpen ? 1 : 0.6 }}>
               <View style={{ width: s(56), height: s(56), borderRadius: s(28), backgroundColor: tint.accent, alignItems: 'center', justifyContent: 'center' }}>
-                {worldOpen ? <Naybor kind={newKind ?? (WORLD_FACES[world - 1] as Kind)} size={s(46)} bare alive={false} /> : <Icon name="lock" color="#FFFFFF" />}
+                {worldOpen ? <Naybor kind={WORLD_FACES[world - 1] as Kind} size={s(46)} bare alive={false} /> : <Icon name="lock" color="#FFFFFF" />}
               </View>
               <View style={{ flex: 1 }}>
                 <AppText variant="caption" color={colors.muted}>

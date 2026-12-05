@@ -40,7 +40,9 @@ Görev tanımında açık bırakılan ya da Pengolo'nun kanıtlanmış çözüm�
 | Kurtar, yıldız hesabında ipucu gibi sayılır (en çok 1 yıldız) | Çözücü yardımı | `src/engine/scoring.ts` |
 | Geri alma ilk 20 seviyede sınırsız ama yıldız için sayılır | 3 yıldız = hiç geri alma yok | `src/engine/scoring.ts` |
 | İlk 8 seviyede ipucu ücretsiz ve günlük hakkı harcamaz | Öğreticide reklam yok | `src/screens/GameScreen.tsx` |
-| Erken uyarı "Otomatik"te yalnızca 1. ve 2. dünyada; Günün Bulmacası ve Sonsuz modda kapalı | Görev tanımı; sonraki dünyalarda tuzağı fark etmek oyunun kendisi | `src/store/settings.ts` → `earlyWarningOn` |
+| Erken uyarı "Otomatik": 1. dünyada çözümsüz hamleden hemen sonra; sonraki dünyalarda, Günün Bulmacası ve Sonsuz modda gecikmeli (çözümsüz yolda 2 hamle daha yapılınca) | Hemen uyarı her hamleyi sınamaya yarıyordu; hiç uyarmamak ise oyuncuyu görünmeyen bir çıkmazda boşuna oynatıyordu (246. seviye geri bildirimi) | `src/store/settings.ts` → `warningMode`, `LATE_WARNING_MOVES` |
+| Reklamla gelen +3 geri alma hakkının hepsi oyuncuya kalır (eskiden biri hemen harcanıyordu); üst bilgideki yıldızların yanında isabet yüzdesi görünür | "+3" yazıp 2 hak bırakmak ve yıldızın neden düşmediğinin anlaşılmaması kafa karıştırıyordu | `src/screens/GameScreen.tsx` |
+| Günün Bulmacası süre sıralaması: zorluk kademesi başına günlük (yinelenen) Game Center tablosu; süre ilk açılıştan ölçülür ve cihazda saklanır; ana ekranda günün sırası rozeti. Usta zorluğu için 4 başarım | Günlük rekabet ve zor oynayanlara hedef; tek tabloda Kolay kademe hep öne geçerdi | `src/services/dailyRank.ts`, `src/game/dailyLocal.ts`, `modules/game-center` → `loadRank` |
 | Eve gönderilen karakterler seviye bitince sayılır (hamle anında değil) | Geri alma sayacı şişirmesin | `src/screens/GameScreen.tsx` |
 | Toplam puan = her seviyenin en iyi puanı + Günün Bulmacası puanları; Sonsuz mod katılmaz | Liderlik tablosu şişmesin | `src/game/save.ts` → `totalScore` |
 | "Puanı ikiye katla" öğretici seviyelerde ve Sonsuz modda yok | Öğreticide reklam yok; sonsuz modun puanı tabloya girmiyor | `src/screens/GameScreen.tsx` |
@@ -49,7 +51,11 @@ Görev tanımında açık bırakılan ya da Pengolo'nun kanıtlanmış çözüm�
 
 | Karar | Neden | Değiştirmek için |
 |---|---|---|
-| Kaya 4. dünyada (121), Pofu 161, Puf 201, Zıpzıp 241; 2., 8. ve 9. dünyada yeni tür yok | Görev tanımındaki sıra; son iki dünya ustalık | `src/engine/plan.ts` |
+| Türler erken gelir: Kiki 7, Dürbi 21, Kaya 31, Pofu 41, Puf 61, Zıpzıp 81 (eskiden 9 / 81 / 121 / 161 / 201 / 241); öğretici 8 yerine 6 seviye; dünyalar artık yalnızca boyut ve zorluk belirler | Oyuncu geri bildirimi: ilk 80 seviye iki karakterle geçiyordu, oyun daha en başta sıkıyordu | `src/engine/plan.ts` → `FIRST_LEVEL_OF` |
+| "Büyük sayıdan başla" ölçüsü (`greedy`) eklendi; normal seviyelerde en az %50–60, büyük ve zekâ seviyelerinde %80 başarısızlık şartı; ROB hedefleri yükseltildi (1. dünya 35–58, 9. dünya 80–94) | Tahtalar tersten kurulduğu için isteği en büyük olanı almak ilk 120 seviyeyi %85–100 oranında düşünmeden bitiriyordu | `src/engine/metrics.ts`, `src/engine/plan.ts` → `minGreedy` |
+| Tek "Zorluk" ayarı, üç kademe: Kolay (hazır çerçevesi), Normal (varsayılan: nokta + yüz ifadesi, çerçeve yok), Usta (nokta ve ifade yok; öğretici seviyelerde Normal gibi davranır). Eski "çerçeveyle göster" anahtarı kalktı, kayıtlar Normal'e geçer | Çerçeve hazır olanı okumadan gösteriyordu; nokta ve gülümsemeyi varsayılan kapatmak ise büyük tahtalarda saymayı angaryaya çevirir ve öğreticiyi bozar, bu yüzden isteğe bağlı | `src/store/settings.ts` → `Assist`, `src/components/board/Board.tsx` |
+| Yıldız isabete göre: gereken hamle / yapılan bütün hamleler; %90+ 3, %70+ 2, altı 1 yıldız; ipucu ve kurtarma 1. Baştan başlatılan denemenin hamleleri de boşa sayılır | Eski kural (geri alma yoksa 3) "Baştan" bedava olduğu için 3 yıldızı herkese veriyordu | `src/engine/scoring.ts` → `starsFor`, `src/game/session.ts` |
+| Pencere ve yıldız girişleri yaysız (kısa büyüme + belirme) | Seviye sonunda art arda zıplayan kart ve yıldızlar göz yoruyordu | `src/components/ui/Sheet.tsx`, `src/screens/GameScreen.tsx` |
 | Tek türlü (yalnız Bobo) tahtalarda tuzak olmadığı ölçüldü; ilk 8 seviye bu yüzden hatasız öğretir | Çözücü ölçümü | `scripts/generate-levels.ts` |
 | "Derin tuzak" ölçüsü eklendi (çözümsüz ama henüz kimse küsmemiş konum) ve zekâ / büyük seviyelerde en az 1 şartı kondu | Tuzakların çoğu hemen görünen kilitlerdi; zorluk yalnız ROB ile anlamlı çıkmıyordu | `src/engine/metrics.ts`, `src/engine/plan.ts` |
 | ROB pencereleri: büyük ve çift numaralı normal seviyelerde 5. dünyadan sonra +4, 3–4. dünyada +2; üst sınır 97 | Derin tuzak şartıyla 55 seviye aralık dışında kalıyordu | `src/engine/plan.ts` |

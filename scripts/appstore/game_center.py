@@ -4,11 +4,12 @@
 
 `asc` komut satırı aracını ve onda tanımlı App Store Connect API anahtarını kullanır.
 Metinler ve kimlikler docs/store/game-services.md tablolarından okunur; ikonlar
-docs/store/achievement-icons/<kimlik>.png. Var olan kayıtlar atlanır, eksik dil ya da
-görsel tamamlanır; betik güvenle yeniden çalıştırılabilir. Hiçbir şeyi incelemeye göndermez.
+docs/store/achievement-icons/<kimlik>.png. Var olan kayıtlar yeniden oluşturulmaz; metni
+belgeden farklıysa güncellenir, eksik dil ya da görsel tamamlanır; betik güvenle yeniden çalıştırılabilir. Hiçbir şeyi incelemeye göndermez.
 
 Apple sınırları: başarım başına en çok 100 puan, toplam 1000; adlar en çok 30 karakter.
 """
+import datetime
 import json
 import os
 import re
@@ -74,7 +75,7 @@ for cells in rows('### English'):
     t = tr[key]
     achievements.append((key, int(cells[4]), name(cells[1]), cells[2], cells[3], name(t[1]), t[2], t[3]))
 
-assert len(boards) == 3 and len(achievements) == 29, (len(boards), len(achievements))
+assert len(boards) == 3 and len(achievements) == 33, (len(boards), len(achievements))
 assert sum(a[1] for a in achievements) <= 1000 and all(1 <= a[1] <= 100 for a in achievements)
 for a in achievements:
     assert len(a[2]) <= 30 and len(a[5]) <= 30, a
@@ -101,6 +102,32 @@ for vendor, en_name, en_unit, tr_name, tr_unit in boards:
                 '--locale', locale, '--name', label, '--formatter-suffix', ' ' + unit)
     print('  ', vendor, 'diller tamam', flush=True)
 
+# Günlük süre tabloları: her gün sıfırlanan (yinelenen) tablolar, süre küçükten büyüğe.
+# Apple geçmiş bir başlangıcı kabul etmez: bir sonraki 21:00 UTC (Türkiye'de gece yarısı).
+_now = datetime.datetime.now(datetime.timezone.utc)
+_start = _now.replace(hour=21, minute=0, second=0, microsecond=0)
+if _start <= _now + datetime.timedelta(minutes=10):
+    _start += datetime.timedelta(days=1)
+DAILY_START = _start.strftime('%Y-%m-%dT%H:%M:%SZ')
+existing = by_vendor('leaderboards')
+for cells in rows('## Günlük süre tabloları'):
+    vendor, tr_name, en_name = cells[0].strip('`'), name(cells[1]), name(cells[2])
+    assert len(tr_name) <= 30 and len(en_name) <= 30, cells
+    board = existing.get(vendor)
+    if not board:
+        board = asc('game-center', 'leaderboards', 'create', '--app', APP, '--reference-name', en_name,
+                    '--vendor-id', vendor, '--formatter', 'ELAPSED_TIME_CENTISECOND', '--sort', 'ASC',
+                    '--submission-type', 'BEST_SCORE', '--recurrence-start-date', DAILY_START,
+                    '--recurrence-duration', 'PT24H', '--recurrence-rule', 'FREQ=DAILY;INTERVAL=1')['data']['id']
+        print('günlük tablo', vendor, board, flush=True)
+    have = {l['attributes']['locale'] for l in
+            items(asc('game-center', 'leaderboards', 'localizations', 'list', '--leaderboard-id', board))}
+    for locale, label in (('en-US', en_name), ('tr', tr_name)):
+        if locale not in have:
+            asc('game-center', 'leaderboards', 'localizations', 'create', '--leaderboard-id', board,
+                '--locale', locale, '--name', label)
+    print('  ', vendor, 'diller tamam', flush=True)
+
 existing = by_vendor('achievements')
 for key, points, en_name, en_pre, en_post, tr_name, tr_pre, tr_post in achievements:
     ach = existing.get(key)
@@ -116,6 +143,13 @@ for key, points, en_name, en_pre, en_post, tr_name, tr_pre, tr_post in achieveme
             loc = asc('game-center', 'achievements', 'localizations', 'create', '--achievement-id', ach,
                       '--locale', locale, '--name', label,
                       '--before-earned-description', pre, '--after-earned-description', post)['data']
+        else:
+            # Var olan kayıt: belgedeki metin değiştiyse (ör. bölüm numaraları) günceller.
+            have = loc.get('attributes', {})
+            if (have.get('name'), have.get('beforeEarnedDescription'), have.get('afterEarnedDescription')) != (label, pre, post):
+                asc('game-center', 'achievements', 'localizations', 'update', '--id', loc['id'], '--name', label,
+                    '--before-earned-description', pre, '--after-earned-description', post)
+                print('  ', key, locale, 'metin güncellendi', flush=True)
         # Liste çıktısı görselin varlığını göstermiyor: yüklemeyi dene, "zaten var" başarıdır.
         asc('game-center', 'achievements', 'images', 'upload', '--localization-id', loc['id'],
             '--file', os.path.join(ICONS, key + '.png'), ok_if='An image already exists')
