@@ -69,6 +69,7 @@ READ THE BOARD
 • One in a crowd frowns.
 • One left with too few is fast asleep.
 • Press and hold any Naybor to see exactly who it is counting.
+• Three difficulty settings: Easy outlines the ones that are ready, Master takes the visual hints away.
 
 MADE TO BE COMFORTABLE
 • No time limit, no lives, no energy bar.
@@ -129,6 +130,7 @@ TAHTAYI OKU
 • Kalabalıkta kalan surat asar.
 • Komşusuz kalan mışıl mışıl uyur.
 • Bir Naybor'a basılı tut: kimleri saydığını tek tek görürsün.
+• Üç zorluk kademesi: Kolay hazır olanları çerçeveler, Usta görsel ipuçlarını kaldırır.
 
 RAHAT OYNANSIN DİYE
 • Süre sınırı yok, can yok, enerji çubuğu yok.

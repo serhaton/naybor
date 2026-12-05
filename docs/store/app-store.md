@@ -85,7 +85,7 @@ Bu kelimeler arama önerisi taraması yapılmadan seçildi. Yayından önce App 
 
 ## 4. Açıklama
 
-**Açıklama / Description (English)** (2370/4000)
+**Açıklama / Description (English)** (2591/4000)
 
 ```
 One rule. Order is everything.
@@ -108,13 +108,14 @@ Each new neighbor arrives with a short card and a few gentle levels.
 From the Neighborhood to the Masters' Quarter, 40 levels in every world. Every level was checked by a solver, so there is always a way to clear the board.
 
 A PUZZLE EVERY DAY
-The Daily Puzzle is the same for everyone. Keep your streak going and share your result as a row of emoji. The game never sends notifications.
+The Daily Puzzle is the same for everyone. Your first solve is timed and ranked on that day's leaderboard, with a separate table for each difficulty. Keep your streak going and share your result as a row of emoji. The game never sends notifications.
 
 READ THE BOARD
 • A Naybor that is ready smiles and bounces.
 • One in a crowd frowns.
 • One left with too few is fast asleep.
 • Press and hold any Naybor to see exactly who it is counting.
+• Three difficulty settings: Easy outlines the ones that are ready, Master takes the visual hints away.
 
 MADE TO BE COMFORTABLE
 • No time limit, no lives, no energy bar.
@@ -131,7 +132,7 @@ MADE TO BE COMFORTABLE
 Naybors is free to play and shows ads. Videos for extra help are always your choice. One optional one-time purchase removes the banner and the ads between levels and gives you three free hints a day.
 ```
 
-**Açıklama / Description (Türkçe)** (2295/4000)
+**Açıklama / Description (Türkçe)** (2508/4000)
 
 ```
 Tek kural. Her şey sırada.
@@ -154,13 +155,14 @@ Her yeni komşu kısa bir tanışma kartı ve birkaç kolay bölümle gelir.
 Mahalle'den Ustalar Mahallesi'ne, her dünyada 40 bölüm. Bütün bölümler bir çözücüden geçirildi; tahtayı boşaltmanın her zaman bir yolu var.
 
 HER GÜN BİR BULMACA
-Günlük Bulmaca herkes için aynıdır. Serini sürdür, sonucunu emojilerle paylaş. Oyun hiç bildirim göndermez.
+Günlük Bulmaca herkes için aynıdır. İlk çözümünün süresi tutulur ve o günün liderlik tablosunda sıralanır; her zorluk kademesinin tablosu ayrıdır. Serini sürdür, sonucunu emojilerle paylaş. Oyun hiç bildirim göndermez.
 
 TAHTAYI OKU
 • Hazır olan Naybor gülümser ve zıplar.
 • Kalabalıkta kalan surat asar.
 • Komşusuz kalan mışıl mışıl uyur.
 • Bir Naybor'a basılı tut: kimleri saydığını tek tek görürsün.
+• Üç zorluk kademesi: Kolay hazır olanları çerçeveler, Usta görsel ipuçlarını kaldırır.
 
 RAHAT OYNANSIN DİYE
 • Süre sınırı yok, can yok, enerji çubuğu yok.
