@@ -8,6 +8,7 @@ import { useEffect, useMemo, useState } from 'react';
 
 import { getLevel } from '@/data/levels';
 import { KINDS, compile, dailyPuzzle, type Kind, type Level } from '@/engine';
+import { FIRST_LEVEL_OF } from '@/engine/plan';
 import { emptySave, type SaveData } from '@/game/save';
 import { todayKey } from '@/services/clock';
 import { AlbumScreen } from '@/screens/AlbumScreen';
@@ -80,7 +81,7 @@ export function ShotScreen() {
     case 'complete':
       return <GameScreen key={`c${levelId}`} mode="campaign" level={level} levelId={levelId} demo={{ moves: level.solution.length, complete: true }} />;
     case 'meet':
-      return <GameScreen key="meet" mode="campaign" level={getLevel(201) as Level} levelId={201} demo={{ meet: 'puf' }} />;
+      return <GameScreen key="meet" mode="campaign" level={getLevel(FIRST_LEVEL_OF.puf) as Level} levelId={FIRST_LEVEL_OF.puf} demo={{ meet: 'puf' }} />;
     case 'map':
       return <MapScreen />;
     case 'album':
