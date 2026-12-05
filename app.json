@@ -18,7 +18,7 @@
     },
     "ios": {
       "bundleIdentifier": "com.serhatonal.naybor",
-      "buildNumber": "3",
+      "buildNumber": "4",
       "supportsTablet": true,
       "requireFullScreen": true,
       "infoPlist": {

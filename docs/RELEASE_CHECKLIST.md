@@ -279,6 +279,7 @@ keytool -list -v -keystore ~/.android-keys/naybor-upload.jks -alias naybor-uploa
 - [ ] AdMob: iki uygulama mağaza kayıtlarına bağlandı (Apps → App settings → Add store). (D-4)
 - [ ] AdMob: app-ads.txt → "Check for updates"; 24 saat içinde "Authorized". (D-3)
 - [ ] Site: `docs/tr/index.html` ve `docs/en/index.html` içindeki `data-store` düğmelerine mağaza bağlantıları yazıldı, "Yakında / Coming soon" notları kaldırıldı ([README.md](README.md)).
+- [ ] Site: `docs/get/index.html` içindeki `LIVE` değerleri yayına giren mağaza için `true` yapıldı (paylaşım bağlantısı o cihazlarda doğrudan mağazaya gider; `false` iken siteye düşer).
 - [ ] Gerçek reklam birimleriyle reklam geldiği mağaza sürümünde görüldü (Ayarlar'daki reklam durumu dökümü; D-5).
 - [ ] İncelemeden bir dönüş geldiyse [REVIEW_LESSONS.md](REVIEW_LESSONS.md) içine yeni ders olarak yazıldı.
 

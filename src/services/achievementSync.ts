@@ -13,7 +13,7 @@ import { dailyStreak } from '@/game/daily';
 import { totalScore, totalStars } from '@/game/save';
 import { progress, useProgress } from '@/store/progress';
 
-import { todayKey } from './clock';
+import { dailyKey } from './clock';
 import { gameCenter, useGameCenter } from './gameCenter';
 
 /** Ekranda gösterilmeyi bekleyen yeni başarımlar. */
@@ -41,7 +41,7 @@ async function check(): Promise<void> {
     do {
       again = false;
       const save = progress.get();
-      const streak = dailyStreak(save.daily, todayKey());
+      const streak = dailyStreak(save.daily, dailyKey());
       const earned = earnedAchievements({ save, streak });
       const fresh = earned.filter((id) => !save.achievements.includes(id));
       if (fresh.length > 0) {

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Naybors</title>
+<meta name="robots" content="noindex">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Naybors">
+<meta property="og:description" content="A cozy logic puzzle about picky neighbors.">
+<meta property="og:url" content="https://serhaton.com/naybor/get/">
+<meta property="og:image" content="https://serhaton.com/naybor/assets/og-en.png">
+<link rel="icon" href="../assets/icon.png">
+<link rel="stylesheet" href="../assets/style.css">
+<script>
+// Paylaşım bağlantısı: iPhone/iPad'de App Store'a, Android'de Google Play'e,
+// diğer cihazlarda (ya da mağaza sayfası henüz yayında değilken) siteye gider.
+// Uygulama bir mağazada yayına girince o mağazanın LIVE değeri true yapılır.
+(function () {
+  var LIVE = { ios: false, android: false };
+  var IOS = 'https://apps.apple.com/app/id6842786077';
+  var ANDROID = 'https://play.google.com/store/apps/details?id=com.serhatonal.naybor';
+  var ua = navigator.userAgent || '';
+  var lang = (/[?&]l=(tr|en)\b/.exec(location.search) || [])[1] || ((navigator.language || 'en').toLowerCase().indexOf('tr') === 0 ? 'tr' : 'en');
+  // iPadOS masaüstü Safari kimliğiyle gelir: dokunmatik Mac yoktur.
+  var ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  var android = /Android/.test(ua);
+  var target = ios && LIVE.ios ? IOS : android && LIVE.android ? ANDROID : '../' + lang + '/';
+  location.replace(target);
+})();
+</script>
+</head>
+<body>
+<main class="wrap chooser">
+  <img src="../assets/icon.png" alt="" width="96" height="96">
+  <h1>Naybors</h1>
+  <p class="stores">
+    <a class="store-btn" href="../en/" lang="en" hreflang="en"><span>English</span></a>
+    <a class="store-btn" href="../tr/" lang="tr" hreflang="tr"><span>Türkçe</span></a>
+  </p>
+</main>
+</body>
+</html>

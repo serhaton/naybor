@@ -10,7 +10,7 @@ import { dailyTimeBoards } from '@/game/achievements';
 import { loadDailyTime, saveDailyTime } from '@/game/dailyLocal';
 import type { Assist } from '@/store/settings';
 
-import { todayKey } from './clock';
+import { dailyKey } from './clock';
 import { gameCenter, useGameCenter } from './gameCenter';
 
 export interface DailyRankState {
@@ -36,7 +36,7 @@ export async function syncDailyRank(): Promise<void> {
   if (running) return;
   running = true;
   try {
-    const dateKey = todayKey();
+    const dateKey = dailyKey();
     const time = loadDailyTime(dateKey);
     if (!time) {
       if (useDailyRank.getState().dateKey !== dateKey) useDailyRank.setState({ dateKey, assist: null, ms: null, rank: null, total: 0 });

@@ -13,7 +13,7 @@ import { completedCount, highestUnlocked, totalScore, totalStars } from '@/game/
 import { DAILY_UNLOCK_LEVEL, ENDLESS_UNLOCK_LEVEL } from '@/game/unlocks';
 import { useTranslation } from '@/i18n';
 import { ads } from '@/services/ads';
-import { todayKey } from '@/services/clock';
+import { dailyKey } from '@/services/clock';
 import { syncDailyRank, useDailyRank } from '@/services/dailyRank';
 import { useProgress } from '@/store/progress';
 import { useSettings } from '@/store/settings';
@@ -71,7 +71,7 @@ export function HomeScreen() {
   const done = completedCount(save);
   const next = highestUnlocked(save);
   const allDone = done >= LEVEL_COUNT;
-  const today = todayKey();
+  const today = dailyKey();
   const streak = dailyStreak(save.daily, today);
   const dailyOpen = done >= DAILY_UNLOCK_LEVEL;
   const endlessOpen = done >= ENDLESS_UNLOCK_LEVEL;

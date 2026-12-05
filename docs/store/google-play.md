@@ -46,7 +46,7 @@ One rule. Order is everything.
 
 Every Naybor has a number on its belly. That is how many neighbors it wants: no more, no fewer. You can only send a Naybor home when the number on its belly matches the number of neighbors it is counting right now. Clear the whole board.
 
-Each one you take changes the count for the others. Take the wrong one first and somebody is left with too few neighbors, sulks and falls asleep for good. There is no timer and there are no lives: undo, or restart in an instant and try another order.
+Each one you take changes the count for the others. Take the wrong one first and somebody is left with too few neighbors, sulks and falls asleep for good. There is no time limit and there are no lives: undo, or restart in an instant and try another order.
 
 SEVEN NEIGHBORS, SEVEN WAYS OF COUNTING
 • Bobo counts the four next to it: up, down, left and right.
@@ -71,7 +71,7 @@ READ THE BOARD
 • Press and hold any Naybor to see exactly who it is counting.
 
 MADE TO BE COMFORTABLE
-• No timer, no lives, no energy bar.
+• No time limit, no lives, no energy bar.
 • Unlimited undo in the first 20 levels, then 3 free undos per level.
 • Hints when you are stuck, and a rescue that rewinds to the last solvable position.
 • Three stars for a clean solve and a score combo that climbs to ×5.
@@ -106,7 +106,7 @@ Tek kural. Her şey sırada.
 
 Her Naybor'un göbeğinde bir sayı yazar. O kadar komşu ister: ne bir fazla, ne bir eksik. Bir Naybor'u ancak göbeğindeki sayı, o anda saydığı komşuların sayısına eşitse evine gönderebilirsin. Görevin bütün tahtayı boşaltmak.
 
-Aldığın her Naybor ötekilerin sayısını değiştirir. Yanlış olanı önce alırsan biri komşusuz kalır, küser ve bir daha uyanmamak üzere uykuya dalar. Süre yok, can yok: geri al ya da bölümü anında baştan başlat, başka bir sıra dene.
+Aldığın her Naybor ötekilerin sayısını değiştirir. Yanlış olanı önce alırsan biri komşusuz kalır, küser ve bir daha uyanmamak üzere uykuya dalar. Süre sınırı yok, can yok: geri al ya da bölümü anında baştan başlat, başka bir sıra dene.
 
 YEDİ KOMŞU, YEDİ AYRI SAYMA ŞEKLİ
 • Bobo yanındaki dört komşuyu sayar: üst, alt, sol, sağ.
@@ -131,7 +131,7 @@ TAHTAYI OKU
 • Bir Naybor'a basılı tut: kimleri saydığını tek tek görürsün.
 
 RAHAT OYNANSIN DİYE
-• Süre yok, can yok, enerji çubuğu yok.
+• Süre sınırı yok, can yok, enerji çubuğu yok.
 • İlk 20 bölümde sınırsız geri alma, sonrasında bölüm başına 3 ücretsiz geri alma.
 • Takılınca ipucu; çıkmaza girince seni çözülebilir son konuma geri götüren kurtarma.
 • Temiz çözüme üç yıldız, ×5'e kadar çıkan puan serisi.

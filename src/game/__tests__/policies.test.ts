@@ -1,5 +1,7 @@
 import { shouldShowBanner, shouldShowInterstitial, shouldStartAds, type InterstitialContext } from '../adPolicy';
 import { achievements, earnedAchievements } from '../achievements';
+import { dailyKey, untilNextDaily } from '@/services/clock';
+
 import { dailyNumber, dailyStreak, shareText } from '../daily';
 import { REVIEW_RULE, shouldAskForReview } from '../reviewPolicy';
 import { completedCount, emptySave, highestUnlocked, mergeSaves, parseSave, sanitizeSave, totalScore, totalStars } from '../save';
@@ -124,8 +126,9 @@ describe('günlük seri ve paylaşım', () => {
     expect(dailyStreak({ '2027-02-28': result, '2027-03-01': result }, '2027-03-01')).toBe(2);
   });
   test('paylaşım metni çözümü ele vermez', () => {
-    const text = shareText({ title: 'Naybor', dateKey: '2026-12-10', result, streak: 7, streakLabel: 'gün', url: 'https://x' });
+    const text = shareText({ title: 'Naybor', dateKey: '2026-12-10', result, timeMs: 83_000, labels: { points: 'puan', minutes: 'dk', seconds: 'sn' }, streak: 7, streakLabel: 'gün', url: 'https://x' });
     expect(text.split('\n')[0]).toBe('Naybor #10 ⭐⭐⭐');
+    expect(text.split('\n')[1]).toBe('⏱ 1 dk 23 sn · 🏆 300 puan');
     expect(text).toContain('🔥 7 gün');
     expect(text).toContain('↩️');
     expect(dailyNumber('2026-12-01')).toBe(1);
@@ -149,5 +152,15 @@ describe('başarımlar', () => {
     }
     expect(earned).not.toContain('nb_ach_world_2');
     expect(earned).not.toContain('nb_ach_master');
+  });
+});
+
+describe('Günün Bulmacası günü', () => {
+  test('her saat diliminde aynı anda, 21:00 UTC\'de döner', () => {
+    expect(dailyKey(new Date('2026-12-05T20:59:59Z'))).toBe('2026-12-05');
+    expect(dailyKey(new Date('2026-12-05T21:00:00Z'))).toBe('2026-12-06');
+    expect(dailyKey(new Date('2026-12-31T22:00:00Z'))).toBe('2027-01-01');
+    expect(untilNextDaily(new Date('2026-12-05T20:00:00Z'))).toBe(3_600_000);
+    expect(untilNextDaily(new Date('2026-12-05T21:00:00Z'))).toBe(86_400_000);
   });
 });

@@ -8,10 +8,11 @@ import { AppText, BigButton, Header, Icon, Screen, Stars } from '@/components/ui
 import { SITE_URL } from '@/config';
 import { KINDS, type Kind, type Level } from '@/engine';
 import { dailyNumber, dailyStreak, shareText } from '@/game/daily';
-import { loadDailyLevel } from '@/game/dailyLocal';
+import { loadDailyLevel, loadDailyTime } from '@/game/dailyLocal';
 import { useTranslation } from '@/i18n';
-import { todayKey, untilTomorrow } from '@/services/clock';
-import { GameScreen } from '@/screens/GameScreen';
+import { dailyKey, untilNextDaily } from '@/services/clock';
+import { syncDailyRank, useDailyRank } from '@/services/dailyRank';
+import { GameScreen, formatDuration } from '@/screens/GameScreen';
 import { useProgress } from '@/store/progress';
 import { radius, s, shadow, spacing, useTheme } from '@/theme';
 
@@ -24,8 +25,8 @@ export function DailyScreen({ demoLevel }: { demoLevel?: Level }) {
   const { t, language } = useTranslation();
   const { colors } = useTheme();
   const save = useProgress((state) => state.save);
-  const [today, setToday] = useState(todayKey());
-  const [left, setLeft] = useState(untilTomorrow());
+  const [today, setToday] = useState(dailyKey());
+  const [left, setLeft] = useState(untilNextDaily());
   const [loaded, setLoaded] = useState<{ dateKey: string; level: Level | null } | null>(null);
   // undefined = hazırlanıyor, null = üretilemedi.
   const level: Level | null | undefined = demoLevel ?? (loaded?.dateKey === today ? loaded.level : undefined);
@@ -34,10 +35,12 @@ export function DailyScreen({ demoLevel }: { demoLevel?: Level }) {
   useFocusEffect(
     useCallback(() => {
       const tick = () => {
-        setToday(todayKey());
-        setLeft(untilTomorrow());
+        setToday(dailyKey());
+        setLeft(untilNextDaily());
       };
       tick();
+      // Günün sırası başkaları oynadıkça değişir: ekrana her dönüşte tazelenir.
+      void syncDailyRank();
       const timer = setInterval(tick, 20_000);
       return () => clearInterval(timer);
     }, []),
@@ -54,9 +57,14 @@ export function DailyScreen({ demoLevel }: { demoLevel?: Level }) {
   const streak = dailyStreak(save.daily, today);
   const cast: Kind[] = level ? KINDS.filter((kind) => level.tiles.some((tile) => tile.kind === kind)) : [];
 
+  // Süre cihazda saklanır; sıra oyun servisinden gelir (giriş yoksa görünmez).
+  const time = result ? loadDailyTime(today) : null;
+  const rank = useDailyRank();
+  const todayRank = result && rank.dateKey === today ? rank.rank : null;
+
   const onShare = () => {
     if (!result) return;
-    Share.share({ message: shareText({ title: t('daily.share.title'), dateKey: today, result, streak, streakLabel: t('daily.days'), url: `${SITE_URL}/${language}/` }) }).catch(() => {});
+    Share.share({ message: shareText({ title: t('daily.share.title'), dateKey: today, result, timeMs: time?.ms, rank: todayRank, labels: { points: t('daily.share.points'), minutes: t('daily.share.min'), seconds: t('daily.share.sec') }, streak, streakLabel: t('daily.days'), url: `${SITE_URL}/get/?l=${language}` }) }).catch(() => {});
   };
 
   return (
@@ -86,6 +94,17 @@ export function DailyScreen({ demoLevel }: { demoLevel?: Level }) {
                 {t('daily.done')}
               </AppText>
               <AppText variant="display">{result.score}</AppText>
+              {time ? (
+                <AppText variant="label" color={colors.muted}>
+                  {t('complete.time', { time: formatDuration(time.ms) })}
+                </AppText>
+              ) : null}
+              {todayRank ? (
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: s(6), backgroundColor: colors.surfaceAlt, borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: s(6) }}>
+                  <Icon name="trophy" color={colors.primary} size={20} />
+                  <AppText variant="label">{t('home.dailyRank', { n: todayRank })}</AppText>
+                </View>
+              ) : null}
             </>
           ) : null}
         </View>
@@ -117,7 +136,10 @@ export function DailyScreen({ demoLevel }: { demoLevel?: Level }) {
         ) : result ? (
           <>
             <BigButton label={t('complete.share')} icon="share" onPress={onShare} testID="daily-share" />
-            <BigButton label={t('daily.again')} icon="eye" tone="secondary" compact disabled={!level} onPress={() => router.push('/daily/play')} />
+            <BigButton label={t('daily.again')} icon="restart" tone="secondary" compact disabled={!level} onPress={() => router.push('/daily/play')} />
+            <AppText variant="caption" color={colors.muted} center>
+              {t('daily.againHint')}
+            </AppText>
             <AppText variant="label" color={colors.muted} center>
               {t('daily.next', { time: countdown(left) })}
             </AppText>
@@ -130,12 +152,14 @@ export function DailyScreen({ demoLevel }: { demoLevel?: Level }) {
   );
 }
 
-/** Bulmacanın oynandığı ekran. Bugünkü çözüldüyse sonuç kaydedilmeyen bir tekrar olur. */
+/** Bulmacanın oynandığı ekran. İlk çözüm geçerlidir; sonraki turlar sayılmayan alıştırmadır (süre tutulmaz). */
 export function DailyPlayScreen() {
   const { t } = useTranslation();
   const { colors } = useTheme();
-  const [today] = useState(todayKey());
-  const [practice] = useState(() => !!useProgress.getState().save.daily[todayKey()]);
+  const [today] = useState(dailyKey());
+  const [solved] = useState(() => !!useProgress.getState().save.daily[dailyKey()]);
+  // Bitince "Tekrar oyna": ekran alıştırma turu olarak yeniden kurulur.
+  const [round, setRound] = useState(0);
   const [level, setLevel] = useState<Level | null | undefined>(undefined);
 
   useEffect(() => {
@@ -156,5 +180,5 @@ export function DailyPlayScreen() {
       </Screen>
     );
   }
-  return <GameScreen mode="daily" level={level} dateKey={today} practice={practice} />;
+  return <GameScreen key={round} mode="daily" level={level} dateKey={today} practice={solved || round > 0} onPractice={() => setRound((value) => value + 1)} />;
 }

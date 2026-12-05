@@ -25,14 +25,14 @@ import { isBigLevel } from '@/data/levels';
 import { hasNoAds } from '@/data/products';
 import { HELP, LEVEL_COUNT, TUTORIAL_LEVELS, compile, countOf, createSolver, finalScore, readyMask, worldOf, type EndlessDifficulty, type Kind, type Level, type Tile } from '@/engine';
 import { dailyStreak, shareText } from '@/game/daily';
-import { dailyStartedAt, markSecondTry, saveDailyTime, secondTryUsed } from '@/game/dailyLocal';
+import { dailyStartedAt, endDailyRun, loadDailyTime, recordDailyTime } from '@/game/dailyLocal';
 import { applyHint, canUndo, grantUndos, remaining, rescue, startSession, starsOf, tapBit, undo, type Session } from '@/game/session';
 import { HOLD_LEVEL, POINTER_LEVELS, nearCharacterIntro, tipFor, unmetKinds } from '@/game/tips';
 import { useTranslation, type TranslationKey } from '@/i18n';
 import { ads } from '@/services/ads';
 import { audio } from '@/services/audio';
 import { todayKey } from '@/services/clock';
-import { syncDailyRank } from '@/services/dailyRank';
+import { syncDailyRank, useDailyRank } from '@/services/dailyRank';
 import { devDriver, useDevDriver } from '@/services/devDriver';
 import { haptics } from '@/services/haptics';
 import { music } from '@/services/music';
@@ -65,10 +65,12 @@ export interface GameScreenProps {
   difficulty?: EndlessDifficulty;
   /** Sonsuz mod: "Bir tane daha". */
   onAnother?: () => void;
+  /** Günün Bulmacası bittikten sonra "Tekrar oyna": sonucu sayılmayan yeni bir tur açar. */
+  onPractice?: () => void;
   demo?: GameDemo;
 }
 
-type SheetName = 'none' | 'meet' | 'pause' | 'howto' | 'hint' | 'undo' | 'stuck' | 'second' | 'complete';
+type SheetName = 'none' | 'meet' | 'pause' | 'howto' | 'hint' | 'undo' | 'stuck' | 'complete';
 
 interface Outcome {
   stars: 1 | 2 | 3;
@@ -96,7 +98,7 @@ function demoSession(session: Session, level: Level, c: ReturnType<typeof compil
   return current;
 }
 
-export function GameScreen({ mode, level, levelId = 0, dateKey = '', practice = false, difficulty, onAnother, demo }: GameScreenProps) {
+export function GameScreen({ mode, level, levelId = 0, dateKey = '', practice = false, difficulty, onAnother, onPractice, demo }: GameScreenProps) {
   const { t, language } = useTranslation();
   const { colors, isDark } = useTheme();
   const settings = useSettings();
@@ -166,10 +168,12 @@ export function GameScreen({ mode, level, levelId = 0, dateKey = '', practice = 
   useEffect(() => music.play(mode === 'daily' ? 'daily' : 'play'), [mode]);
   useEffect(() => {
     startedAt.current = clock();
-    // Günün Bulmacası'nın saati ilk açılışta başlar ve cihazda saklanır.
-    if (mode === 'daily' && !practice && !demo) dailyStartedAt(dateKey, clock());
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // Günün Bulmacası'nın saati tur açılınca başlar ve cihazda saklanır (çıkıp girmek sıfırlamaz).
+  const timed = mode === 'daily' && !practice && !demo;
+  // Alıştırma turunda sayaç işlemez: yerinde ilk çözümün (geçerli olan) süresi durur.
+  const [firstTime] = useState(() => (mode === 'daily' && practice && !demo ? (loadDailyTime(dateKey)?.ms ?? 0) : 0));
+  const [dailyStart, setDailyStart] = useState(() => (timed ? dailyStartedAt(dateKey, clock()) : 0));
 
   const say = (text: string, tone: 'info' | 'warn' = 'info') => {
     if (messageTimer.current) clearTimeout(messageTimer.current);
@@ -227,13 +231,13 @@ export function GameScreen({ mode, level, levelId = 0, dateKey = '', practice = 
           stars,
           score,
           trail: session.trail,
-          tries: secondTryUsed(dateKey) ? 2 : 1,
+          tries: 1,
         });
         streak = dailyStreak(progress.get().daily, dateKey);
-        // Süre, oyuncunun zorluk kademesindeki günlük tabloya girer.
-        const now = clock();
-        timeMs = Math.max(1000, now - dailyStartedAt(dateKey, now));
-        saveDailyTime({ dateKey, assist: settings.assist, ms: timeMs, sent: false });
+        // İlk çözümün süresi oyuncunun zorluk kademesindeki günlük tabloya girer.
+        timeMs = Math.max(1000, clock() - dailyStart);
+        recordDailyTime(dateKey, settings.assist, timeMs);
+        endDailyRun();
         void syncDailyRank();
       } else if (mode === 'endless') {
         progress.completeEndless();
@@ -423,6 +427,8 @@ export function GameScreen({ mode, level, levelId = 0, dateKey = '', practice = 
   const restart = () => {
     finished.current = false;
     startedAt.current = clock();
+    // Baştan başlamak saati sıfırlamaz: süre ilk açılıştan ölçülür.
+    if (timed) setDailyStart(dailyStartedAt(dateKey, clock()));
     setSession((current) => startSession(compiled, rules, current.moves));
     setAttempt((value) => value + 1);
     setOutcome(null);
@@ -432,22 +438,7 @@ export function GameScreen({ mode, level, levelId = 0, dateKey = '', practice = 
     audio.play('undo');
   };
 
-  const dailyLocked = mode === 'daily' && !practice;
-  const onRestart = () => {
-    if (!dailyLocked) {
-      restart();
-      return;
-    }
-    if (secondTryUsed(dateKey)) say(t('stuck.dailyOver'), 'warn');
-    else setSheet('second');
-  };
-
-  const secondTry = () => {
-    void watch(() => {
-      markSecondTry(dateKey);
-      restart();
-    }, false);
-  };
+  const onRestart = restart;
 
   const onRescue = () => {
     void watch(() => {
@@ -505,7 +496,7 @@ export function GameScreen({ mode, level, levelId = 0, dateKey = '', practice = 
           stars: outcome.stars,
           score,
           trail: session.trail,
-          tries: secondTryUsed(dateKey) ? 2 : 1,
+          tries: 1,
         });
       audio.play('coin');
       haptics.success();
@@ -515,6 +506,7 @@ export function GameScreen({ mode, level, levelId = 0, dateKey = '', practice = 
 
   const onShare = () => {
     if (!outcome) return;
+    const dailyRank = useDailyRank.getState();
     const message = shareText({
       title: t('daily.share.title'),
       dateKey,
@@ -524,9 +516,12 @@ export function GameScreen({ mode, level, levelId = 0, dateKey = '', practice = 
         trail: session.trail,
         tries: 1,
       },
+      timeMs: outcome.timeMs > 0 ? outcome.timeMs : null,
+      rank: dailyRank.dateKey === dateKey ? dailyRank.rank : null,
+      labels: { points: t('daily.share.points'), minutes: t('daily.share.min'), seconds: t('daily.share.sec') },
       streak: outcome.streak,
       streakLabel: t('daily.days'),
-      url: `${SITE_URL}/${language}/`,
+      url: `${SITE_URL}/get/?l=${language}`,
     });
     Share.share({ message }).catch(() => {});
   };
@@ -558,7 +553,7 @@ export function GameScreen({ mode, level, levelId = 0, dateKey = '', practice = 
   // Android geri tuşu: önce açık pencereyi kapatır, yoksa duraklatır.
   useEffect(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (activeSheet === 'pause' || activeSheet === 'howto' || activeSheet === 'hint' || activeSheet === 'undo' || activeSheet === 'second') {
+      if (activeSheet === 'pause' || activeSheet === 'howto' || activeSheet === 'hint' || activeSheet === 'undo') {
         setSheet('none');
         return true;
       }
@@ -574,7 +569,8 @@ export function GameScreen({ mode, level, levelId = 0, dateKey = '', practice = 
   // --- Görünüm ---
   const tint = mode === 'campaign' ? (isDark ? worldTints[world - 1]?.dark : worldTints[world - 1]?.light) : undefined;
   const title = mode === 'campaign' ? t('common.level', { n: levelId }) : mode === 'daily' ? t('game.daily') : t('game.endless');
-  const subtitle = mode === 'campaign' ? t(`world.${world}` as TranslationKey) : mode === 'endless' && difficulty ? t(`endless.${difficulty}` as TranslationKey) : '';
+  const subtitle = mode === 'campaign' ? t(`world.${world}` as TranslationKey) : mode === 'endless' && difficulty ? t(`endless.${difficulty}` as TranslationKey) : mode === 'daily' && practice ? t('game.dailyPractice') : '';
+  const practiceNote = mode === 'daily' && practice;
   const tipKey = mode === 'campaign' ? tipFor(levelId) : null;
   const left = remaining(session);
   // İsabet: gereken hamle / (gereken + boşa giden). Yıldızların neden düştüğünü gösterir.
@@ -604,7 +600,6 @@ export function GameScreen({ mode, level, levelId = 0, dateKey = '', practice = 
   const lineTone = inspectText ? 'info' : message ? message.tone : 'warn';
   const undoBadge = session.undosLeft === Infinity ? '∞' : String(session.undosLeft);
   const outOfUndos = session.undosLeft <= 0;
-  const secondUsed = dailyLocked && secondTryUsed(dateKey);
 
   const overlay = (
     <>
@@ -664,19 +659,6 @@ export function GameScreen({ mode, level, levelId = 0, dateKey = '', practice = 
         </Sheet>
       ) : null}
 
-      {activeSheet === 'second' ? (
-        <Sheet onDismiss={() => setSheet('none')}>
-          <AppText variant="title" center accessibilityRole="header">
-            {t('stuck.secondTry')}
-          </AppText>
-          <AppText variant="body" color={colors.muted} center>
-            {t('stuck.secondTryHint')}
-          </AppText>
-          <BigButton label={t('stuck.secondTry')} icon="film" busy={busy} onPress={secondTry} />
-          <BigButton label={t('common.cancel')} tone="ghost" compact onPress={() => setSheet(session.status === 'stuck' ? 'stuck' : 'none')} />
-        </Sheet>
-      ) : null}
-
       {activeSheet === 'stuck' ? (
         <Sheet position="bottom" dim={false} testID="stuck-sheet">
           <AppText variant="heading" center accessibilityRole="header">
@@ -702,19 +684,10 @@ export function GameScreen({ mode, level, levelId = 0, dateKey = '', practice = 
               testID="stuck-undo"
             />
             <ControlButton icon="rescue" label={t('stuck.rescue')} badgeIcon="film" hint={t('stuck.rescueHint')} onPress={onRescue} disabled={busy} />
-            {secondUsed ? null : (
-              <ControlButton
-                icon="restart"
-                label={dailyLocked ? t('stuck.secondTry') : t('stuck.restart')}
-                badgeIcon={dailyLocked ? 'film' : undefined}
-                onPress={onRestart}
-                disabled={busy}
-                testID="stuck-restart"
-              />
-            )}
+            <ControlButton icon="restart" label={t('stuck.restart')} onPress={onRestart} disabled={busy} testID="stuck-restart" />
           </View>
           <AppText variant="caption" color={colors.muted} center>
-            {secondUsed ? t('stuck.dailyOver') : t('stuck.rescueHint')}
+            {t('stuck.rescueHint')}
           </AppText>
           {message ? (
             <AppText variant="caption" color={colors.accent} center accessibilityLiveRegion="polite">
@@ -737,7 +710,7 @@ export function GameScreen({ mode, level, levelId = 0, dateKey = '', practice = 
             message={message?.text ?? null}
             onDouble={onDouble}
             onNext={() => void onNext()}
-            onReplay={restart}
+            onReplay={mode === 'daily' && !practice && onPractice ? onPractice : restart}
             onShare={onShare}
             onAnother={onAnother}
             onLeave={leave}
@@ -759,6 +732,12 @@ export function GameScreen({ mode, level, levelId = 0, dateKey = '', practice = 
           <AppText variant="heading" numberOfLines={1} accessibilityRole="header">
             {title}
           </AppText>
+          {/* Alıştırma notu uzundur: kendi satırında durur, yıldızlar ve süre altına iner. */}
+          {subtitle && practiceNote ? (
+            <AppText variant="caption" color={colors.muted}>
+              {subtitle}
+            </AppText>
+          ) : null}
           <View
             style={{
               flexDirection: 'row',
@@ -766,12 +745,14 @@ export function GameScreen({ mode, level, levelId = 0, dateKey = '', practice = 
               gap: spacing.sm,
             }}
           >
-            {subtitle ? (
+            {subtitle && !practiceNote ? (
               <AppText variant="caption" color={colors.muted} numberOfLines={1} style={{ flexShrink: 1 }}>
                 {subtitle}
               </AppText>
             ) : null}
             <Stars count={starsOf(session, compiled)} size={14} />
+            {timed ? <DailyTimer startedAt={dailyStart} finalMs={outcome ? outcome.timeMs : null} label={t('game.timer')} /> : null}
+            {firstTime ? <DailyTimer startedAt={0} finalMs={firstTime} label={t('game.timer')} /> : null}
             {accuracy < 100 ? (
               <AppText variant="caption" color={colors.muted} accessibilityLabel={t('game.accuracy', { n: accuracy })}>
                 {language === 'tr' ? `%${accuracy}` : `${accuracy}%`}
@@ -887,6 +868,26 @@ export function GameScreen({ mode, level, levelId = 0, dateKey = '', practice = 
 export function formatDuration(ms: number): string {
   const seconds = Math.round(ms / 1000);
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+}
+
+/** Günün Bulmacası'nın saati: tur sürerken saniyede bir ilerler, bitince durur. */
+function DailyTimer({ startedAt, finalMs, label }: { startedAt: number; finalMs: number | null; label: string }) {
+  const { colors } = useTheme();
+  const [now, setNow] = useState(clock);
+  useEffect(() => {
+    if (finalMs !== null) return;
+    const timer = setInterval(() => setNow(clock()), 1000);
+    return () => clearInterval(timer);
+  }, [finalMs, startedAt]);
+  const time = formatDuration(finalMs ?? Math.max(0, now - startedAt));
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: s(4), backgroundColor: colors.surface, borderRadius: radius.md, paddingHorizontal: s(8), paddingVertical: s(2) }} accessible accessibilityLabel={`${label}: ${time}`}>
+      <Icon name="clock" color={colors.primary} size={16} />
+      <AppText variant="label" color={colors.ink} style={{ fontVariant: ['tabular-nums'] }}>
+        {time}
+      </AppText>
+    </View>
+  );
 }
 
 /** Puan ve seri çarpanı: hamle geldikçe hafifçe zıplar. */
@@ -1058,7 +1059,7 @@ function CompleteSheet({
       {mode === 'daily' && !practice ? <BigButton label={t('complete.share')} icon="share" onPress={onShare} /> : null}
       {canDouble && !outcome.doubled ? <BigButton label={t('complete.double')} icon="film" tone="secondary" compact disabled={busy} onPress={onDouble} testID="complete-double" /> : null}
       <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-        {mode !== 'daily' || practice ? <BigButton label={t('complete.replay')} icon="restart" tone="secondary" compact style={{ flex: 1 }} onPress={onReplay} /> : null}
+        <BigButton label={t('complete.replay')} icon="restart" tone="secondary" compact style={{ flex: 1 }} onPress={onReplay} />
         <BigButton
           label={mode === 'campaign' ? t('home.map') : t('complete.home')}
           icon={mode === 'campaign' ? 'map' : 'home'}
@@ -1070,7 +1071,7 @@ function CompleteSheet({
       </View>
       {mode === 'daily' ? (
         <AppText variant="caption" color={colors.muted} center>
-          {t('complete.comeBack')}
+          {practice ? t('complete.practice') : t('complete.comeBack')}
         </AppText>
       ) : null}
     </Sheet>

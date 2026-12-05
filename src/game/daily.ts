@@ -28,22 +28,45 @@ export function dailyNumber(dateKey: string): number {
   return Math.max(1, days + 1);
 }
 
+/** 47 000 ms → "47 sn"; 83 000 ms → "1 dk 23 sn". */
+export function shareDuration(ms: number, labels: { minutes: string; seconds: string }): string {
+  const total = Math.max(1, Math.round(ms / 1000));
+  const seconds = `${total % 60} ${labels.seconds}`;
+  return total < 60 ? seconds : `${Math.floor(total / 60)} ${labels.minutes} ${seconds}`;
+}
+
 /**
  * Paylaşım özeti (emoji, Wordle tarzı). Çözümü ele vermez: yalnızca hamlelerin
  * nasıl gittiğini gösterir.
  *
  *   Naybor #42 ⭐⭐⭐
+ *   ⏱ 1 dk 23 sn · 🏆 1240 puan
  *   🟡🟡🟡🟡🟡
  *   🟡🟡↩️🟡💡🟡
  *   🔥 7
  */
-export function shareText(options: { title: string; dateKey: string; result: DailyResult; streak: number; streakLabel: string; url: string }): string {
-  const { title, dateKey, result, streak, streakLabel, url } = options;
+export function shareText(options: {
+  title: string;
+  dateKey: string;
+  result: DailyResult;
+  /** Bitirme süresi (ms); bilinmiyorsa satırda yer almaz. */
+  timeMs?: number | null;
+  /** O günkü sıra (oyun servisi); bilinmiyorsa yer almaz. */
+  rank?: number | null;
+  labels: { points: string; minutes: string; seconds: string };
+  streak: number;
+  streakLabel: string;
+  url: string;
+}): string {
+  const { title, dateKey, result, timeMs, rank, labels, streak, streakLabel, url } = options;
   const symbols: Record<string, string> = { g: '🟡', u: '↩️', h: '💡', r: '🛟' };
   const cells = [...result.trail].map((c) => symbols[c] ?? '🟡');
   const rows: string[] = [];
   for (let i = 0; i < cells.length; i += 6) rows.push(cells.slice(i, i + 6).join(''));
-  const lines = [`${title} #${dailyNumber(dateKey)} ${'⭐'.repeat(result.stars)}`, ...rows];
+  const summary = [`🏆 ${result.score} ${labels.points}`];
+  if (timeMs != null) summary.unshift(`⏱ ${shareDuration(timeMs, labels)}`);
+  if (rank) summary.push(`🏅 #${rank}`);
+  const lines = [`${title} #${dailyNumber(dateKey)} ${'⭐'.repeat(result.stars)}`, summary.join(' · '), ...rows];
   if (streak > 1) lines.push(`🔥 ${streak} ${streakLabel}`);
   lines.push(url);
   return lines.join('\n');

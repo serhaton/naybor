@@ -1,13 +1,13 @@
 /**
  * Günün Bulmacası'nın cihazdaki küçük durumu: üretilmiş tahta (aynı gün içinde
- * yeniden üretmemek için) ve "ikinci deneme" hakkı. Buluta gitmez.
+ * yeniden üretmemek için), ilk açılış anı ve ilk çözümün süresi.
+ * Buluta gitmez.
  */
 import { dailyPuzzle, type Level } from '@/engine';
 import { kv } from '@/services/storage';
 import type { Assist } from '@/store/settings';
 
 const PUZZLE_KEY = 'daily.puzzle.v1';
-const TRY_KEY = 'daily.second.v1';
 const START_KEY = 'daily.start.v1';
 const TIME_KEY = 'daily.time.v1';
 
@@ -32,18 +32,10 @@ export function loadDailyLevel(dateKey: string): Level | null {
   return puzzle.level;
 }
 
-/** Bugün ikinci deneme hakkı kullanıldı mı? */
-export function secondTryUsed(dateKey: string): boolean {
-  return kv.getString(TRY_KEY) === dateKey;
-}
-
-export function markSecondTry(dateKey: string): void {
-  kv.set(TRY_KEY, dateKey);
-}
-
 /**
- * Bugünkü bulmacanın ilk açıldığı an (ms). Süre buradan ölçülür: çıkıp yeniden
- * girmek ya da ikinci deneme saati sıfırlamaz.
+ * Bulmacanın ilk açıldığı an (ms). Süre buradan ölçülür: çıkıp yeniden girmek ya
+ * da baştan başlamak saati sıfırlamaz. Bulmaca çözülünce `endDailyRun` ile silinir;
+ * sonraki turlar alıştırmadır, süre tutulmaz.
  */
 export function dailyStartedAt(dateKey: string, now: number): number {
   try {
@@ -56,11 +48,15 @@ export function dailyStartedAt(dateKey: string, now: number): number {
   return now;
 }
 
+export function endDailyRun(): void {
+  kv.remove(START_KEY);
+}
+
 export interface DailyTime {
   dateKey: string;
   /** Bulmacanın bitirildiği zorluk kademesi (hangi tabloya girdiği). */
   assist: Assist;
-  /** İlk açılıştan bitişe kadar geçen süre (ms). */
+  /** İlk çözümün süresi: ilk açılıştan bitişe (ms). */
   ms: number;
   /** Oyun servisine gönderildi mi? */
   sent: boolean;
@@ -79,4 +75,16 @@ export function loadDailyTime(dateKey: string): DailyTime | null {
 
 export function saveDailyTime(time: DailyTime): void {
   kv.set(TIME_KEY, JSON.stringify(time));
+}
+
+/**
+ * Günün ilk çözümünün süresini kaydeder. Sonraki turlar sayılmaz: bugün için
+ * kayıt varsa o kalır.
+ */
+export function recordDailyTime(dateKey: string, assist: Assist, ms: number): DailyTime {
+  const previous = loadDailyTime(dateKey);
+  if (previous) return previous;
+  const next: DailyTime = { dateKey, assist, ms, sent: false };
+  saveDailyTime(next);
+  return next;
 }

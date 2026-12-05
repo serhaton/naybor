@@ -67,11 +67,11 @@ Görev tanımında açık bırakılan ya da Pengolo'nun kanıtlanmış çözüm�
 | Karar | Neden | Değiştirmek için |
 |---|---|---|
 | Günün Bulmacası cihazda üretilir (tarih tohumu; bütçe süre değil deneme sayısı) | Sunucu yok; aynı tarih her cihazda aynı tahta | `src/engine/daily.ts` |
-| Gün, oyuncunun yerel tarihidir | Gece yarısı herkes için kendi saatinde | `src/services/clock.ts` |
+| Günün Bulmacası'nın günü herkes için aynı anda döner: 21:00 UTC (Türkiye'de gece yarısı). Çark ve ücretsiz ipucu yerel güne göre kalır | Günlük süre tabloları tek bir anda sıfırlanır; aynı tabloda yarışan herkes aynı bulmacayı çözmüş olmalı. Bedeli: başka saat dilimlerinde bulmaca gece yarısında değil, o ana denk gelen yerel saatte değişir | `src/services/clock.ts` (`dailyKey`, `untilNextDaily`) |
 | Kadro haftanın gününe göre: pazartesi hafif, pazar en zor | Haftalık ritim | `src/engine/daily.ts` → `DAILY_CASTS` |
 | Tanışılmamış tür günlük bulmacada çıkarsa tanışma kartı orada gösterilir | Kuralı bilmeden oynatmamak için | `src/game/tips.ts` → `unmetKinds` |
-| Günlükte tek deneme + reklamla bir "ikinci deneme"; geri alma 3 (+3 reklamla), kurtarma reklamla | Görev tanımındaki "ikinci deneme hakkı" | `src/screens/GameScreen.tsx`, `src/game/dailyLocal.ts` |
-| Çözüldükten sonra "Tekrar bak" serbest, sonuç kaydedilmez | Merak edene | `src/screens/DailyScreen.tsx` |
+| Günün Bulmacası'nda ilk çözüm geçerlidir (yıldız, puan, süre, tablo). Çözmeden önce "Baştan" serbest; çözdükten sonra "Tekrar oyna" sayılmayan bir alıştırma turudur | Kullanıcı kararı (5 Aralık 2026): tekrar oynanabilsin ama skor iyileştirilemesin, yoksa çözüm ezberlenir. Reklamlı "ikinci deneme" kaldırıldı | `src/screens/GameScreen.tsx`, `src/screens/DailyScreen.tsx`, `src/game/dailyLocal.ts` |
+| Süre ilk açılıştan ilk çözüme ölçülür; çıkıp girmek ya da baştan başlamak sıfırlamaz. Oyun sırasında üst barda sayaç görünür; alıştırma turunda sayaç yoktur, yerinde "bugünkü skorun belli" notu durur | Baştan başlayıp çözümü ezberleyen süreden kaybeder | `src/screens/GameScreen.tsx` (`DailyTimer`) |
 | Günün Bulmacası 12, Sonsuz mod 60 seviye bitince açılır | Kiki öğrenildikten sonra; görev tanımı | `src/game/unlocks.ts` |
 | Bulmaca numarası 1 Aralık 2026 = 1 | Yayından önce de pozitif; ilk gün #1 olsun istenirse yayın tarihine çekilir | `src/game/daily.ts` → `dailyNumber` |
 | Bildirim yok | Görev tanımı; izin istemiyoruz | — |

@@ -35,7 +35,7 @@ Günün Bulmacası'nı en kısa sürede bitirenler, o gün için sıralanır. Zo
 
 Game Center ayarları: **yinelenen** tablo (Recurring), her gün 21:00 UTC'de (Türkiye'de gece yarısı) başlar, süre 24 saat, kural `FREQ=DAILY;INTERVAL=1`; Score Format Type **Elapsed Time – To the Hundredth of a Second**, Sort Order **Low to High**, Best Score. Skor salise cinsindendir ve bulmacanın ilk açıldığı andan bitişine kadar ölçülür (çıkıp girmek ya da ikinci deneme saati sıfırlamaz).
 
-Bilinen sınır: bulmaca oyuncunun yerel gününe göre değişir, tablo ise herkes için aynı anda sıfırlanır. Türkiye dışındaki saat dilimlerinde gün sınırına yakın oynayanlar komşu günün tablosuna düşebilir. Play Games'te karşılığı günlük zaman aralığıdır (kimlikler `playGames.config.ts` içinde boş; Android'de rozet şimdilik görünmez).
+Bulmacanın günü de aynı anda (21:00 UTC) döner (`dailyKey`), yani bir tablodaki herkes aynı bulmacayı çözmüştür. Tabloya yalnızca ilk çözümün süresi girer; sonraki turlar alıştırmadır. Play Games'te karşılığı günlük zaman aralığıdır (kimlikler `playGames.config.ts` içinde boş; Android'de rozet şimdilik görünmez).
 
 ## Başarımlar
 

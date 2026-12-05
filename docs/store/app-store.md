@@ -37,10 +37,10 @@ Naybors: Picky Neighbors
 Cozy logic puzzle & brain game
 ```
 
-**Tanıtım metni / Promotional Text** (159/170)
+**Tanıtım metni / Promotional Text** (164/170)
 
 ```
-Every Naybor wants exactly the right number of neighbors. Send them home in the right order: 360 cozy logic puzzles, a new Daily Puzzle every day and no timer.
+Every Naybor wants exactly the right number of neighbors. Send them home in the right order: 360 cozy logic puzzles, a new Daily Puzzle every day and no time limit.
 ```
 
 ### Türkçe
@@ -57,10 +57,10 @@ Naybors: Kaç Komşu?
 Zeka ve mantık bulmaca oyunu
 ```
 
-**Tanıtım metni / Promotional Text** (155/170)
+**Tanıtım metni / Promotional Text** (162/170)
 
 ```
-Her Naybor tam istediği kadar komşu ister. Doğru sırayı bul, hepsini evine gönder: 360 sevimli mantık bulmacası, her gün yeni bir Günlük Bulmaca, süre yok.
+Her Naybor tam istediği kadar komşu ister. Doğru sırayı bul, hepsini evine gönder: 360 sevimli mantık bulmacası, her gün yeni bir Günlük Bulmaca, süre sınırı yok.
 ```
 
 Ad ve alt başlık aramada en ağır basan iki alan; o yüzden alt başlıkta slogan değil aranan kelimeler var ("logic", "puzzle", "brain", "game" / "zeka", "mantık", "bulmaca", "oyunu"). Türkçe alt başlıkta kelimeler yalın hâlde: Apple Türkçe ekleri ayıramıyor, "bulmacası" yazılınca "bulmaca" araması eşleşmiyor (Pengolo'dan ders). "Tek kural. Her şey sırada." sloganı açıklamanın ilk satırında ve ekran görüntülerinde.
@@ -92,7 +92,7 @@ One rule. Order is everything.
 
 Every Naybor has a number on its belly. That is how many neighbors it wants: no more, no fewer. You can only send a Naybor home when the number on its belly matches the number of neighbors it is counting right now. Clear the whole board.
 
-Each one you take changes the count for the others. Take the wrong one first and somebody is left with too few neighbors, sulks and falls asleep for good. There is no timer and there are no lives: undo, or restart in an instant and try another order.
+Each one you take changes the count for the others. Take the wrong one first and somebody is left with too few neighbors, sulks and falls asleep for good. There is no time limit and there are no lives: undo, or restart in an instant and try another order.
 
 SEVEN NEIGHBORS, SEVEN WAYS OF COUNTING
 • Bobo counts the four next to it: up, down, left and right.
@@ -117,7 +117,7 @@ READ THE BOARD
 • Press and hold any Naybor to see exactly who it is counting.
 
 MADE TO BE COMFORTABLE
-• No timer, no lives, no energy bar.
+• No time limit, no lives, no energy bar.
 • Unlimited undo in the first 20 levels, then 3 free undos per level.
 • Hints when you are stuck, and a rescue that rewinds to the last solvable position.
 • Three stars for a clean solve and a score combo that climbs to ×5.
@@ -138,7 +138,7 @@ Tek kural. Her şey sırada.
 
 Her Naybor'un göbeğinde bir sayı yazar. O kadar komşu ister: ne bir fazla, ne bir eksik. Bir Naybor'u ancak göbeğindeki sayı, o anda saydığı komşuların sayısına eşitse evine gönderebilirsin. Görevin bütün tahtayı boşaltmak.
 
-Aldığın her Naybor ötekilerin sayısını değiştirir. Yanlış olanı önce alırsan biri komşusuz kalır, küser ve bir daha uyanmamak üzere uykuya dalar. Süre yok, can yok: geri al ya da bölümü anında baştan başlat, başka bir sıra dene.
+Aldığın her Naybor ötekilerin sayısını değiştirir. Yanlış olanı önce alırsan biri komşusuz kalır, küser ve bir daha uyanmamak üzere uykuya dalar. Süre sınırı yok, can yok: geri al ya da bölümü anında baştan başlat, başka bir sıra dene.
 
 YEDİ KOMŞU, YEDİ AYRI SAYMA ŞEKLİ
 • Bobo yanındaki dört komşuyu sayar: üst, alt, sol, sağ.
@@ -163,7 +163,7 @@ TAHTAYI OKU
 • Bir Naybor'a basılı tut: kimleri saydığını tek tek görürsün.
 
 RAHAT OYNANSIN DİYE
-• Süre yok, can yok, enerji çubuğu yok.
+• Süre sınırı yok, can yok, enerji çubuğu yok.
 • İlk 20 bölümde sınırsız geri alma, sonrasında bölüm başına 3 ücretsiz geri alma.
 • Takılınca ipucu; çıkmaza girince seni çözülebilir son konuma geri götüren kurtarma.
 • Temiz çözüme üç yıldız, ×5'e kadar çıkan puan serisi.
@@ -210,7 +210,7 @@ Oyunun Ayarlar'daki "Gizlilik politikası" satırı da aynı sayfayı açmalı (
 | İkincil kategori | Boş |
 | Kids kategorisi / Made for Kids | **Seçilmeyecek** |
 
-Neden Family, neden Board değil: Naybors bir masa oyunu uyarlaması değil; Board'da satranç, tavla, okey gibi oyunlar aranıyor ve oyun orada yanlış rafta durur. Family ise "her yaştan kişinin birlikte oynayabildiği, şiddetsiz oyun" rafı: süre yok, can yok, sevimli karakterler. Family alt kategorisi **Kids kategorisi değildir**; ebeveyn kapısı ya da reklam yasağı getirmez. Pengolo aynı seçimle onaylandı. Kids kategorisi ise AdMob, izleme izni ve kapısız satın alma yüzünden kesin ret sebebi (kural 1.3).
+Neden Family, neden Board değil: Naybors bir masa oyunu uyarlaması değil; Board'da satranç, tavla, okey gibi oyunlar aranıyor ve oyun orada yanlış rafta durur. Family ise "her yaştan kişinin birlikte oynayabildiği, şiddetsiz oyun" rafı: süre sınırı yok, can yok, sevimli karakterler. Family alt kategorisi **Kids kategorisi değildir**; ebeveyn kapısı ya da reklam yasağı getirmez. Pengolo aynı seçimle onaylandı. Kids kategorisi ise AdMob, izleme izni ve kapısız satın alma yüzünden kesin ret sebebi (kural 1.3).
 
 ## 8. Yaş derecelendirmesi
 
@@ -379,6 +379,7 @@ No account, no login, no demo account. Game Center sign-in is optional and never
 4. HOW TO USE IT
 Each character ("Naybor") shows a number: how many neighbors it wants. Tap a Naybor to send it home; this only works when its number equals the number of characters it is counting now. Clear the board. Wrong order leads to a dead end: use Undo or Restart (bottom of the game screen). Press and hold a Naybor to see who it counts (red outlines).
 Levels 1-6 are the tutorial; new character types arrive at levels 7, 21, 31, 41, 61 and 81. Home screen: Play, Daily Puzzle, Album, world map, gear (Settings).
+Daily Puzzle: the same board for everyone, changing at 21:00 UTC. A small stopwatch runs while it is played (there is no time limit); the first solve's time is ranked on that day's Game Center leaderboard if the player is signed in. Playing it again is a practice round that changes nothing.
 Purchase: Settings > "Remove Ads" (one non-consumable, com.serhatonal.naybor.noads). "Restore purchases" is on the purchase screen and in Settings.
 Settings also has: sound, music, haptics, difficulty (Easy / Normal / Master: how many visual aids the board shows), early warning, language, Privacy options (where Google's consent form applies), Privacy policy, Reset progress.
 A screen recording from a physical iPhone is attached.
@@ -400,7 +401,7 @@ Not requested: microphone, camera, location, contacts, photos, notifications, Fa
 8. ADS
 - Banner: bottom of the game screen and the world map. Never in the intro, levels 1-8, character cards, Settings or the purchase screen.
 - Full-screen ad: only after a completed level when moving on; never before level 10; at most once every 3 completed levels and at least 120 seconds apart.
-- Rewarded video: only when the player asks (+3 undos, hint, rescue, double score, second daily attempt).
+- Rewarded video: only when the player asks (+3 undos, hint, rescue, double score).
 Ad requests are limited to content rated G. "Remove Ads" removes the banner and full-screen ads.
 Please note: the AdMob ad units are new and the app is not on the store yet, so AdMob may answer "no fill". Then no banner or full-screen ad appears and video buttons are hidden; the game never waits for an ad. This is intended, not a fault.
 
