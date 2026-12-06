@@ -257,6 +257,7 @@ Kaynaklar: Google'ın AdMob SDK'sı için yayımladığı liste (`developers.goo
 | Does your app collect or share any of the required user data types? | **Yes** |
 | Is all of the user data collected by your app encrypted in transit? | **Yes** |
 | Which methods of account creation does your app support? | **My app does not allow users to create an account** |
+| Does your app allow users to log in with accounts created outside the app? | **No** (Play Games girişi Google'ın kendi hesabı ve isteğe bağlı; formda 6 Aralık 2026'da böyle yanıtlandı. Temkinli olmak istenirse "Yes › Google" seçilebilir.) |
 | Do you provide a way for users to request that their data is deleted? | **No** (isteğe bağlı soru; geliştirici veri tutmuyor. Oyuncu veriyi kendi siler: Ayarlar → İlerlemeyi sıfırla, Play Games profili, reklam kimliğini silme. Gizlilik politikası yolları anlatıyor.) |
 
 **İşaretlenecek veri türleri**
@@ -286,4 +287,4 @@ Kişisel geliştirici hesabı: üretime geçmeden önce **en az 12 testçiyle ke
 
 ## 7. Play Games Services
 
-Kimlikler ve metinler [game-services.md](game-services.md) içinde. Yapılandırma **yayınlanmalı** ve **Saved Games açık** olmalı; taslakta giriş çalışır ama liderlik tablosu açılmaz, bulut yedeği "gönderiliyor"da kalır.
+Kimlikler ve metinler [game-services.md](game-services.md) içinde. Proje: Cloud `naybors-516908`, Play Games proje kimliği `457363208373`; 33 başarım ve 6 tablo `scripts/play/play_games_config.py` ile oluşturuldu, başarım ikonları Console'dan yüklendi (6 Aralık 2026). Yapılandırma **yayınlanmalı** ve **Saved Games açık** olmalı; taslakta giriş çalışır ama liderlik tablosu açılmaz, bulut yedeği "gönderiliyor"da kalır.

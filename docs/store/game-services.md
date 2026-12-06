@@ -35,7 +35,7 @@ Günün Bulmacası'nı en kısa sürede bitirenler, o gün için sıralanır. Zo
 
 Game Center ayarları: **yinelenen** tablo (Recurring), her gün 21:00 UTC'de (Türkiye'de gece yarısı) başlar, süre 24 saat, kural `FREQ=DAILY;INTERVAL=1`; Score Format Type **Elapsed Time – To the Hundredth of a Second**, Sort Order **Low to High**, Best Score. Skor salise cinsindendir ve bulmacanın ilk açıldığı andan bitişine kadar ölçülür (çıkıp girmek ya da ikinci deneme saati sıfırlamaz).
 
-Bulmacanın günü de aynı anda (21:00 UTC) döner (`dailyKey`), yani bir tablodaki herkes aynı bulmacayı çözmüştür. Tabloya yalnızca ilk çözümün süresi girer; sonraki turlar alıştırmadır. Play Games'te karşılığı günlük zaman aralığıdır (kimlikler `playGames.config.ts` içinde boş; Android'de rozet şimdilik görünmez).
+Bulmacanın günü de aynı anda (21:00 UTC) döner (`dailyKey`), yani bir tablodaki herkes aynı bulmacayı çözmüştür. Tabloya yalnızca ilk çözümün süresi girer; sonraki turlar alıştırmadır. Play Games'te karşılığı tablonun günlük zaman aralığıdır. Play Games ayarları: Format **Time duration**, Ordering **Smaller is better**, aralık 1–86 400 000. Play Games süreyi **milisaniye** bekler (Game Center salise); `dailyRank.ts` platforma göre çevirir.
 
 ## Başarımlar
 
@@ -155,5 +155,5 @@ Başarım ikonları başka bir çalışmada üretilecek ve şuraya konacak: `doc
 ## Kurulum notları
 
 - **Game Center:** kayıtlar `asc` komut satırı aracıyla ya da App Store Connect'ten oluşturulur (`python3 -I scripts/appstore/game_center.py`; 4 Aralık 2026'da çalıştırıldı, 3 tablo ve 29 başarım iki dilde ve ikonlarıyla oluşturuldu). App Store'da görünmeleri için liderlik tabloları ve başarımlar **1.0.0 sürüm sayfasına eklenmeli**. Uygulamada `com.apple.developer.game-center` yetkisi `app.json` → `ios.entitlements` içinde.
-- **Play Games:** ayrı bir Google Cloud projesi açılır; proje kimliği `plugins/withPlayGames` eklentisine `projectId` olarak verilir. Yapılandırma API'si service account kabul etmez, sahibinin hesabıyla OAuth gerekir. Türkçe metinler girilmeden önce projeye Türkçe dili eklenmeli. Yapılandırma **yayınlanmalı** ve **Saved Games açılmalı**.
+- **Play Games:** `python3 -I scripts/play/play_games_config.py` metinleri bu dosyadaki tablolardan okuyup başarımları ve tabloları oluşturur, kimlikleri `playGames.config.ts` ve `app.json` dosyalarına yazar (6 Aralık 2026'da çalıştırıldı: proje `457363208373`). Ayrı bir Google Cloud projesi açılır; proje kimliği `plugins/withPlayGames` eklentisine `projectId` olarak verilir. Yapılandırma API'si service account kabul etmez, sahibinin hesabıyla OAuth gerekir. Türkçe metinler girilmeden önce projeye Türkçe dili eklenmeli. Yapılandırma **yayınlanmalı** ve **Saved Games açılmalı**.
 - Giriş hiçbir zaman zorunlu değil; oyun girişsiz tam çalışır.

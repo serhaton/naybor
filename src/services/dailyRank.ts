@@ -4,6 +4,7 @@
  * rozet). Giriş yapılmadıysa süre cihazda bekler; giriş yapılınca gönderilir.
  * Oyun servisi yoksa hiçbir şey yapmaz: rozet görünmez, oyun aynen çalışır.
  */
+import { Platform } from 'react-native';
 import { create } from 'zustand';
 
 import { dailyTimeBoards } from '@/game/achievements';
@@ -48,8 +49,10 @@ export async function syncDailyRank(): Promise<void> {
     const board = dailyTimeBoards[time.assist];
     let justSent = false;
     if (!time.sent) {
-      // Salise; en az 1 (0 skor bazı tablolarda "yok" sayılır).
-      if (!(await gameCenter.submitScore(board, Math.max(1, Math.round(time.ms / 10))))) return;
+      // Game Center salise, Play Games (süre biçimi) milisaniye bekler; en az 1
+      // (0 skor bazı tablolarda "yok" sayılır).
+      const score = Platform.OS === 'android' ? Math.round(time.ms) : Math.round(time.ms / 10);
+      if (!(await gameCenter.submitScore(board, Math.max(1, score)))) return;
       saveDailyTime({ ...time, sent: true });
       justSent = true;
     }
