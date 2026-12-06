@@ -125,7 +125,7 @@
         "react-native-google-mobile-ads",
         {
           "iosAppId": "ca-app-pub-4475107857161348~7593057042",
-          "androidAppId": "ca-app-pub-3940256099942544~3347511713",
+          "androidAppId": "ca-app-pub-4475107857161348~9729471071",
           "delayAppMeasurementInit": true,
           "userTrackingUsageDescription": "This lets the ads you see be more relevant. The game works the same either way.",
           "skAdNetworkItems": [

@@ -12,7 +12,7 @@ interface AdUnits {
 
 /**
  * GERÇEK AdMob reklam birimleri (AdMob → Uygulamalar → Naybor → Reklam birimleri).
- * iOS birimleri 4 Aralık 2026'da girildi; Android YER TUTUCU. Boş bırakılan birim için reklam istenmez:
+ * iOS birimleri 4 Aralık 2026'da, Android birimleri 6 Aralık 2026'da girildi. Boş bırakılan birim için reklam istenmez:
  * banner çizilmez, araya reklam girmez, ödüllü düğmeleri "reklam yok" der.
  * Uygulama kimlikleri (`ca-app-pub-…~…`) app.json'dadır.
  */
@@ -22,7 +22,11 @@ const UNITS: Record<'ios' | 'android', AdUnits> = {
     interstitial: 'ca-app-pub-4475107857161348/6775186431',
     rewarded: 'ca-app-pub-4475107857161348/4728054709',
   },
-  android: { banner: '', interstitial: '', rewarded: '' },
+  android: {
+    banner: 'ca-app-pub-4475107857161348/1523018857',
+    interstitial: 'ca-app-pub-4475107857161348/7594262323',
+    rewarded: 'ca-app-pub-4475107857161348/1850981053',
+  },
 };
 
 /** Google'ın test birimleri: her zaman reklam döner, tıklamak hesabı riske atmaz. */

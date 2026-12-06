@@ -10,7 +10,7 @@ import { Stack, type ErrorBoundaryProps } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import { useEffect } from 'react';
-import { View } from 'react-native';
+import { LogBox, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { ReduceMotion, ReducedMotionConfig } from 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -29,6 +29,9 @@ import { music } from '@/services/music';
 import { startStore } from '@/services/store';
 import { startProgressSync } from '@/store/progress';
 import { motion, s, spacing, useTheme } from '@/theme';
+
+// Ekran görüntüsü kipinde geliştirici uyarı kutuları çekimlere girmesin.
+if (SCREENSHOT_MODE) LogBox.ignoreAllLogs();
 
 export default function RootLayout() {
   const { colors, isDark } = useTheme();
