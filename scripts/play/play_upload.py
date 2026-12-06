@@ -5,6 +5,10 @@
 alpha = kapalı test, beta = açık test. Uygulama Console'da hâlâ taslaksa (ilk
 kurulum bitmediyse) sürüm yalnızca --draft ile kaydedilebilir; Console'dan elle
 yayına alınır. Üretim kanalı için service account'un izni yok (bilerek).
+
+DİKKAT: Console'da "Managed publishing" kapalıyken her commit, bekleyen TÜM
+değişiklikleri (mağaza girişi, uygulama içeriği…) incelemeye gönderir; --draft
+yalnızca bu sürümü taslakta tutar. 6 Aralık 2026'da böyle oldu.
 """
 import os
 import sys
