@@ -14,6 +14,7 @@ import { audio } from '@/services/audio';
 import { gameCenter, useGameCenter } from '@/services/gameCenter';
 import { links, openLink } from '@/services/links';
 import { review } from '@/services/review';
+import { reminders } from '@/services/reminders';
 import { restore, useStore } from '@/services/store';
 import { progress } from '@/store/progress';
 import { useSettings, type Assist, type EarlyWarning } from '@/store/settings';
@@ -129,6 +130,14 @@ export function SettingsScreen() {
           />
           <Toggle icon="heart" label={t('settings.music')} value={settings.music} onChange={() => settings.toggle('music')} />
           <Toggle icon="bolt" label={t('settings.haptics')} value={settings.haptics} onChange={() => settings.toggle('haptics')} />
+          <Toggle
+            icon="bell"
+            label={t('settings.reminders')}
+            hint={t('settings.remindersHint')}
+            value={settings.reminders}
+            // Açarken sistem izni sorulur; verilmezse anahtar kapalı kalır.
+            onChange={() => (settings.reminders ? reminders.disable() : void reminders.enable('settings'))}
+          />
         </Section>
 
         <Section title={t('settings.section.game')}>

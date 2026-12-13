@@ -13,6 +13,7 @@ import { dailyStreak } from '@/game/daily';
 import { totalScore, totalStars } from '@/game/save';
 import { progress, useProgress } from '@/store/progress';
 
+import { track } from './analytics';
 import { dailyKey } from './clock';
 import { gameCenter, useGameCenter } from './gameCenter';
 
@@ -46,6 +47,7 @@ async function check(): Promise<void> {
       const fresh = earned.filter((id) => !save.achievements.includes(id));
       if (fresh.length > 0) {
         progress.unlockAchievements(fresh);
+        for (const id of fresh) track('unlock_achievement', { achievement_id: id });
         if (!SCREENSHOT_MODE) useAchievementToast.setState((s) => ({ queue: [...s.queue, ...fresh] }));
       }
       for (const id of earned) {

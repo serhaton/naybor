@@ -16,6 +16,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import { SCREENSHOT_MODE } from '@/config';
 import { productForStoreId, products, storeId, type ProductId } from '@/data/products';
 import { zustandKvStorage } from '@/services/storage';
+import { track } from '@/services/analytics';
 
 import { DevBackend } from './DevBackend';
 import { ExpoIapBackend } from './ExpoIapBackend';
@@ -97,8 +98,9 @@ export function startStore(): Promise<void> {
 /** Ürünü satın alır. Sahiplik, sonuç dönmeden önce işlenmiştir. */
 export async function buy(id: ProductId): Promise<BuyResult> {
   await startStore();
-  if (!backend || !useStore.getState().prices[id]) return { status: 'failed' };
-  return backend.buy(storeId(id));
+  const result: BuyResult = backend && useStore.getState().prices[id] ? await backend.buy(storeId(id)) : { status: 'failed' };
+  track('iap_result', { product: id, status: result.status });
+  return result;
 }
 
 /**
@@ -110,8 +112,9 @@ export async function buy(id: ProductId): Promise<BuyResult> {
 export async function restore(): Promise<'restored' | 'nothing' | 'failed'> {
   await startStore();
   await backend?.sync();
-  if (!(await refreshEntitlements())) return 'failed';
-  return useStore.getState().entitlements.length > 0 ? 'restored' : 'nothing';
+  const result = !(await refreshEntitlements()) ? 'failed' : useStore.getState().entitlements.length > 0 ? 'restored' : 'nothing';
+  track('iap_restore', { result });
+  return result;
 }
 
 export type { BuyResult } from './types';

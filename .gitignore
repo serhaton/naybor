@@ -55,3 +55,6 @@ store-previews/
 
 # Önizleme videoları büyük: scripts/record-previews.py ile yeniden üretilir
 docs/store/previews/
+
+# Firebase yapılandırması (depo herkese açık; anahtarlar depoya girmesin)
+/firebase/

@@ -71,7 +71,7 @@
 - **Sorun:** Echo Trail build 2'de ilk reklam yüklemesi başarısız olunca ya da mağaza yavaş yanıt verince hiç reklam gösterilemiyor, "reklam izle" düğmeleri boşta kalıyordu.
 - **Sebep:** Yeni AdMob birimleri uygulama yayınlanana kadar "no fill" döner. Kod reklamı bir kez deniyor ve reklam SDK'sını başlatmak için StoreKit'in yanıtını süresiz bekliyordu.
 - **Çözüm:** Build 3: reklam başlatma mağazayı en çok 3 saniye bekler; başarısız yükleme artan aralıklarla yeniden denenir; düğme "aranıyor" / "şu an reklam yok" der; "Sonraki bölüm" reklam SDK'sını hiç beklemez. Pengolo'da reklam yoksa düğme hiç görünmez, yükleme 30 saniyede bir yeniden denenir.
-- **Naybors'ta uygulama:** `src/services/ads.ts`: (1) ödüllü reklam hazır değilse +3 geri alma, ipucu, kurtarma, çift puan ve ikinci günlük deneme düğmeleri **gizlenir**; (2) banner yüklenemezse alanı boş bırakır, yerleşim kaymaz; (3) tam ekran reklam hazır değilse bölüm geçişi anında olur; (4) yükleme başarısız olunca yeniden denenir; (5) reklam başlatma `expo-iap` yanıtını en çok 3 saniye bekler. İnceleme notunun 8. başlığı "no fill" durumunu açıklıyor. Deneme: uçak modunda bir bölüm bitir; hiçbir şey takılmamalı.
+- **Naybors'ta uygulama:** `src/services/ads.ts`: (1) ödüllü reklam hazır değilse +3 geri alma, +3 ipucu, kurtarma, çift puan ve ikinci günlük deneme düğmeleri **gizlenir**; (2) banner yüklenemezse alanı boş bırakır, yerleşim kaymaz; (3) tam ekran reklam hazır değilse bölüm geçişi anında olur; (4) yükleme başarısız olunca yeniden denenir; (5) reklam başlatma `expo-iap` yanıtını en çok 3 saniye bekler. İnceleme notunun 8. başlığı "no fill" durumunu açıklıyor. Deneme: uçak modunda bir bölüm bitir; hiçbir şey takılmamalı.
 
 ### A-7. Kural 2.1 — Apple iPad'de de inceliyor
 
@@ -496,7 +496,7 @@
 - **Sorun:** Apple ve Google, ödüllü reklamın kendiliğinden açılmasını ya da ödülün belirsiz olmasını kabul etmez.
 - **Sebep:** —
 - **Çözüm:** Pengolo ve Echo Trail'de ödüllü video yalnızca düğmeyle, ödülü düğmenin üstünde yazılı olarak açılır; ürün notları bunu açıklar.
-- **Naybors'ta uygulama:** Beş ödül (+3 geri alma, ipucu, kurtarma, çift puan, ikinci günlük deneme) düğmede açıkça yazar; video yarıda kapatılırsa ödül verilmez ve bunu söyleyen kısa bir mesaj çıkar. Reklamsız sürümü alan oyuncuda da ödüllü videolar isteğe bağlı kalır; ürün açıklaması ve not bunu söyler.
+- **Naybors'ta uygulama:** Beş ödül (+3 geri alma, +3 ipucu, kurtarma, çift puan, ikinci günlük deneme) düğmede açıkça yazar; video yarıda kapatılırsa ya da internet yoksa ödül verilmez ve bunu söyleyen kısa bir mesaj çıkar. Reklamsız sürümü alan oyuncuda da ödüllü videolar isteğe bağlı kalır; ürün açıklaması ve not bunu söyler.
 
 ---
 
@@ -539,7 +539,7 @@
 - **Sorun:** "Reklamsız" alan oyuncu ödüllü video düğmelerini görünce "reklam hâlâ var" diye yorum yazabilir; Apple da ürünün ne yaptığını sorar.
 - **Sebep:** Kapsam belirsiz.
 - **Çözüm:** Pengolo ve Echo Trail notları: "Optional rewarded videos remain available… always started by the player."
-- **Naybors'ta uygulama:** Ürün açıklaması, satın alma ekranı metni, destek ve koşullar sayfaları aynı cümleyi söyler: banner ve bölüm arası reklam kalkar, günde 3 ücretsiz ipucu gelir, ödüllü videolar isteğe bağlı kalır.
+- **Naybors'ta uygulama:** Ürün açıklaması, satın alma ekranı metni, destek ve koşullar sayfaları aynı cümleyi söyler: banner ve bölüm arası reklam kalkar, günde 3 ücretsiz ipucu gelir, geri alma sınırsız olur, ödüllü videolar isteğe bağlı kalır.
 
 ### E-7. Satın almanın satıldığı yer kısıtlı ekranlarda olmamalı
 

@@ -29,7 +29,8 @@
       "appleTeamId": "UL2V6DD422",
       "entitlements": {
         "com.apple.developer.game-center": true
-      }
+      },
+      "googleServicesFile": "./firebase/GoogleService-Info.plist"
     },
     "android": {
       "package": "com.serhatonal.naybor",
@@ -46,7 +47,8 @@
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE",
         "android.permission.SYSTEM_ALERT_WINDOW"
-      ]
+      ],
+      "googleServicesFile": "./firebase/google-services.json"
     },
     "plugins": [
       "expo-router",
@@ -109,6 +111,9 @@
         {
           "android": {
             "extraProguardRules": "# AdMob, WorkManager'in eski bir surumunu getirir; R8 onun veritabani sinifinin kurucusunu siler ve uygulama acilista coker.\n-keep class * extends androidx.room.RoomDatabase { <init>(); }"
+          },
+          "ios": {
+            "useFrameworks": "dynamic"
           }
         }
       ],
@@ -134,11 +139,21 @@
         }
       ],
       [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification-icon.png",
+          "color": "#5DB4EE",
+          "enableRemoteNotifications": false
+        }
+      ],
+      [
         "expo-tracking-transparency",
         {
           "userTrackingPermission": "This lets the ads you see be more relevant. The game works the same either way."
         }
-      ]
+      ],
+      "@react-native-firebase/app",
+      "@react-native-firebase/analytics"
     ],
     "experiments": {
       "typedRoutes": true

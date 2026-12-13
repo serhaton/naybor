@@ -5,6 +5,7 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
+import { emptyPool, grantHelp, parsePool, spendHelp, type HelpKind, type HelpPool } from '@/game/helpRights';
 import type { LanguagePreference } from '@/i18n/locale';
 import { zustandKvStorage } from '@/services/storage';
 
@@ -35,9 +36,10 @@ export interface SettingsState {
   introSeen: boolean;
   /** Bir kez gösterilen ipucu balonları ve tanışma kartları. */
   seen: string[];
-  /** Günlük ücretsiz ipucu sayacı. */
-  hintDay: string;
-  hintsUsedToday: number;
+  /** Günlük ipucu ve geri alma hakları (game/helpRights.ts). */
+  help: HelpPool;
+  /** Günün Bulmacası hatırlatması (yerel bildirim). Varsayılan kapalı; sistem izni ayrıca sorulur. */
+  reminders: boolean;
   /** Puanlama isteği sayaçları. */
   reviewAsked: number;
   reviewLastAt: number;
@@ -50,7 +52,9 @@ export interface SettingsState {
   toggle: (key: 'music' | 'sfx' | 'haptics' | 'colorBlind') => void;
   markSeen: (key: string) => void;
   setIntroSeen: (seen: boolean) => void;
-  spendHint: (dayKey: string) => void;
+  spendHelp: (kind: HelpKind, dayKey: string) => void;
+  grantHelp: (kind: HelpKind, dayKey: string) => void;
+  setReminders: (on: boolean) => void;
   noteReviewAsked: (now: number) => void;
   bumpEndless: () => void;
   /** "İlerlemeyi sıfırla": ipucu balonları ve intro yeniden gösterilir; tercihler kalır. */
@@ -69,8 +73,8 @@ export const useSettings = create<SettingsState>()(
       colorBlind: false,
       introSeen: false,
       seen: [],
-      hintDay: '',
-      hintsUsedToday: 0,
+      help: emptyPool(),
+      reminders: false,
       reviewAsked: 0,
       reviewLastAt: 0,
       endlessPlayed: 0,
@@ -81,10 +85,12 @@ export const useSettings = create<SettingsState>()(
       toggle: (key) => set((s) => ({ [key]: !s[key] }) as Partial<SettingsState>),
       markSeen: (key) => set((s) => (s.seen.includes(key) ? s : { seen: [...s.seen, key] })),
       setIntroSeen: (introSeen) => set({ introSeen }),
-      spendHint: (dayKey) => set((s) => ({ hintDay: dayKey, hintsUsedToday: s.hintDay === dayKey ? s.hintsUsedToday + 1 : 1 })),
+      spendHelp: (kind, dayKey) => set((s) => ({ help: spendHelp(s.help, kind, dayKey) })),
+      grantHelp: (kind, dayKey) => set((s) => ({ help: grantHelp(s.help, kind, dayKey) })),
+      setReminders: (reminders) => set({ reminders }),
       noteReviewAsked: (now) => set((s) => ({ reviewAsked: s.reviewAsked + 1, reviewLastAt: now })),
       bumpEndless: () => set((s) => ({ endlessPlayed: s.endlessPlayed + 1 })),
-      resetTutorials: () => set({ seen: [], introSeen: false, hintDay: '', hintsUsedToday: 0, endlessPlayed: 0 }),
+      resetTutorials: () => set({ seen: [], introSeen: false, help: emptyPool(), endlessPlayed: 0 }),
     }),
     {
       name: 'settings.v1',
@@ -101,6 +107,8 @@ export const useSettings = create<SettingsState>()(
           ...saved,
           assist: saved.assist === 'easy' || saved.assist === 'master' ? saved.assist : 'normal',
           seen: Array.isArray(saved.seen) ? saved.seen.filter((x) => typeof x === 'string') : [],
+          help: parsePool(saved.help),
+          reminders: saved.reminders === true,
         };
       },
     },
@@ -118,9 +126,4 @@ export const LATE_WARNING_MOVES = 2;
 export function warningMode(setting: EarlyWarning, world: number): 'now' | 'late' | 'never' {
   if (setting === 'off') return 'never';
   return setting === 'on' || world <= 1 ? 'now' : 'late';
-}
-
-/** Bugün kalan ücretsiz ipucu. */
-export function freeHintsLeft(state: Pick<SettingsState, 'hintDay' | 'hintsUsedToday'>, dayKey: string, perDay: number): number {
-  return Math.max(0, perDay - (state.hintDay === dayKey ? state.hintsUsedToday : 0));
 }

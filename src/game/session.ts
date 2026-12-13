@@ -40,7 +40,7 @@ export interface Session {
 }
 
 export interface SessionRules {
-  /** Geri alma sınırsız mı (ilk 20 seviye)? */
+  /** Geri alma oturumda sınırsız mı? Oyun ekranı her zaman sınırsız açar; günlük hakları kendisi sayar (game/helpRights.ts). */
   unlimitedUndo: boolean;
   freeUndos: number;
 }

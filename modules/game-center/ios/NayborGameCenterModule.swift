@@ -124,7 +124,7 @@ public class NayborGameCenterModule: Module {
     }
 
     // Game Center ekranı: 'leaderboards' | 'achievements' | 'leaderboard' (tek tablo).
-    AsyncFunction("show") { (kind: String, leaderboardId: String?) -> Bool in
+    AsyncFunction("show") { (kind: String, leaderboardId: String?, daily: Bool?) -> Bool in
       guard GKLocalPlayer.local.isAuthenticated,
         let presenter = self.appContext?.utilities?.currentViewController()
       else {
@@ -133,7 +133,7 @@ public class NayborGameCenterModule: Module {
       let controller: GKGameCenterViewController
       if kind == "leaderboard", let leaderboardId {
         controller = GKGameCenterViewController(
-          leaderboardID: leaderboardId, playerScope: .global, timeScope: .allTime)
+          leaderboardID: leaderboardId, playerScope: .global, timeScope: daily == true ? .today : .allTime)
       } else if kind == "achievements" {
         controller = GKGameCenterViewController(state: .achievements)
       } else {

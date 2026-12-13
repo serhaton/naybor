@@ -5,6 +5,7 @@ import android.content.Context
 import android.media.AudioManager
 import android.util.Log
 import com.google.android.gms.games.PlayGames
+import com.google.android.gms.games.leaderboard.LeaderboardVariant
 import com.google.android.gms.games.SnapshotsClient
 import com.google.android.gms.games.snapshot.SnapshotMetadataChange
 import com.google.android.gms.tasks.Task
@@ -123,13 +124,17 @@ class NayborGameCenterModule : Module() {
     }
 
     // Play Games ekranı: 'leaderboards' | 'achievements' | 'leaderboard' (tek tablo).
-    AsyncFunction("show") { kind: String, leaderboardId: String? ->
+    AsyncFunction("show") { kind: String, leaderboardId: String?, daily: Boolean? ->
       val current = activity
       if (current == null || !signedIn) return@AsyncFunction false
       try {
         val intent = when {
           kind == "leaderboard" && leaderboardId != null ->
-            await(PlayGames.getLeaderboardsClient(current).getLeaderboardIntent(leaderboardId))
+            if (daily == true) {
+              await(PlayGames.getLeaderboardsClient(current).getLeaderboardIntent(leaderboardId, LeaderboardVariant.TIME_SPAN_DAILY))
+            } else {
+              await(PlayGames.getLeaderboardsClient(current).getLeaderboardIntent(leaderboardId))
+            }
           kind == "achievements" -> await(PlayGames.getAchievementsClient(current).getAchievementsIntent())
           else -> await(PlayGames.getLeaderboardsClient(current).getAllLeaderboardsIntent())
         }

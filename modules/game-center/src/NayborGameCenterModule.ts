@@ -13,7 +13,8 @@ export interface GameCenterNative {
   reportAchievement(achievementId: string, percent: number): Promise<boolean>;
   /** Oyuncunun tablodaki sırası (günlük tabloda bugünkü). Skoru yoksa `null`. Eski derlemelerde ve Android'de bulunmayabilir. */
   loadRank?(leaderboardId: string): Promise<{ rank: number; total: number; score: number } | null>;
-  show(kind: 'leaderboards' | 'achievements' | 'leaderboard', leaderboardId: string | null): Promise<boolean>;
+  /** `daily`: tek tablo açılırken bugünün sıralaması (günlük süre tabloları). */
+  show(kind: 'leaderboards' | 'achievements' | 'leaderboard', leaderboardId: string | null, daily: boolean | null): Promise<boolean>;
   /**
    * Başka bir uygulama şu an ses çalıyor mu (müzik, podcast)? Game Center'la
    * ilgisi yok; oyunun tek yerel modülü bu olduğu için burada durur. Eski

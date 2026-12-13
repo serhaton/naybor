@@ -17,6 +17,7 @@
  * Geliştirme sürümünde Google'ın test birimleri kullanılır. Yerel modülü
  * olmayan bir geliştirme derlemesinde kısa bir bekleme reklamı taklit eder.
  */
+import * as Network from 'expo-network';
 import { Platform, TurboModuleRegistry } from 'react-native';
 import { create } from 'zustand';
 
@@ -25,6 +26,7 @@ import { hasNoAds } from '@/data/products';
 import { shouldShowInterstitial, shouldStartAds, type InterstitialContext } from '@/game/adPolicy';
 
 import { adsConfig } from './ads.config';
+import { track } from './analytics';
 import { music } from './music';
 import { useStore } from './store';
 
@@ -32,7 +34,21 @@ type Gma = typeof import('react-native-google-mobile-ads');
 type Rewarded = ReturnType<Gma['RewardedAd']['createForAdRequest']>;
 type Interstitial = ReturnType<Gma['InterstitialAd']['createForAdRequest']>;
 
-export type RewardedResult = 'earned' | 'closed' | 'unavailable';
+export type RewardedResult = 'earned' | 'closed' | 'unavailable' | 'offline';
+
+/**
+ * İnternet var mı? Reklam önceden yüklenmiş olsa bile bağlantı yoksa ödüllü
+ * reklam açılmaz: reklam gerçekten izlenmeden ödül verilmez. Durum okunamazsa
+ * (modül yok) engel olunmaz; reklamın kendisi yine yüklenmiş olmalıdır.
+ */
+async function online(): Promise<boolean> {
+  try {
+    const state = await Network.getNetworkStateAsync();
+    return state.isConnected !== false && state.isInternetReachable !== false;
+  } catch {
+    return true;
+  }
+}
 
 /** Taklit reklamın süresi (ms). */
 const FAKE_AD_MS = 900;
@@ -148,11 +164,13 @@ export const ads = {
    * Ödüllü videoyu gösterir.
    *  - 'earned': sonuna kadar izlendi, ödül verilir.
    *  - 'closed': oyuncu erken kapattı, ödül yok.
-   *  - 'unavailable': gösterilecek reklam yok (çağıran dürüstçe söyler, küçük bir teselli verir).
+   *  - 'unavailable': gösterilecek reklam yok (çağıran dürüstçe söyler; ödül yok).
+   *  - 'offline': internet yok; reklam açılmaz, ödül yok.
    * Asla hata fırlatmaz.
    */
-  showRewarded(): Promise<RewardedResult> {
-    // Reklamsız sınama kipinde de ödül akışı gerçek gibi işler (yoksa hep "reklam yok" tesellisi görünür).
+  async showRewarded(): Promise<RewardedResult> {
+    if (!(await online())) return 'offline';
+    // Reklamsız sınama kipinde de ödül akışı gerçek gibi işler (yoksa hep "reklam yok" mesajı görünür).
     if (fake || DEV_NO_ADS) {
       lastFullscreenAt = Date.now();
       return new Promise((resolve) => setTimeout(() => resolve('earned'), FAKE_AD_MS));
@@ -204,6 +222,7 @@ export const ads = {
     interstitial = null;
     interstitialReady = false;
     levelsSinceLast = 0;
+    track('ad_interstitial', { level: context.levelNumber });
 
     return new Promise<void>((resolve) => {
       let settled = false;

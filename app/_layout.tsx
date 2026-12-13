@@ -6,7 +6,7 @@
  * ilerleme MMKV'den senkron okunuyor. Reklam SDK'sı ve izin soruları burada
  * BAŞLAMAZ: öğretici bittikten sonra oyun ekranı ve ana ekran başlatır.
  */
-import { Stack, type ErrorBoundaryProps } from 'expo-router';
+import { Stack, usePathname, type ErrorBoundaryProps } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import { useEffect } from 'react';
@@ -21,11 +21,14 @@ import { AppText, BigButton } from '@/components/ui';
 import { SCREENSHOT_MODE } from '@/config';
 import { useTranslation } from '@/i18n';
 import { startAchievements } from '@/services/achievementSync';
+import { trackScreen } from '@/services/analytics';
+import { startAnalytics } from '@/services/analytics.firebase';
 import { startDailyRank } from '@/services/dailyRank';
 import { audio } from '@/services/audio';
 import { startDevRemote } from '@/services/devRemote';
 import { gameCenter } from '@/services/gameCenter';
 import { music } from '@/services/music';
+import { startReminders } from '@/services/reminders';
 import { startStore } from '@/services/store';
 import { startProgressSync } from '@/store/progress';
 import { motion, s, spacing, useTheme } from '@/theme';
@@ -42,6 +45,8 @@ export default function RootLayout() {
     // Yalnızca geliştirme: ekran görüntüsü ve akış sınaması için uzaktan kumanda.
     startDevRemote();
     if (SCREENSHOT_MODE) return;
+    // Ölçüm: adsız oyun olayları Firebase Analytics'e gider (geliştirmede kapalı).
+    startAnalytics();
     // İlerleme: buluttaki yedekle birleştirilir.
     startProgressSync();
     // Mağaza: yarım kalan satın alımlar teslim edilir, sahiplik yenilenir.
@@ -50,7 +55,16 @@ export default function RootLayout() {
     void gameCenter.signIn();
     startAchievements();
     startDailyRank();
+    // Günün Bulmacası hatırlatmaları: plan tazelenir, bildirime dokununca bulmaca açılır.
+    startReminders();
   }, []);
+
+  // Ekran görüntülemeleri: seviye numarası ekran adına girmez.
+  const pathname = usePathname();
+  useEffect(() => {
+    const parts = pathname.split('/').filter(Boolean);
+    trackScreen(parts[0] === 'level' ? 'level' : parts.join('_') || 'home');
+  }, [pathname]);
 
   // Ekran geçişlerinde arkadan beyaz zemin görünmesin.
   useEffect(() => {

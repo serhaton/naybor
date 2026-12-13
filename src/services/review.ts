@@ -11,6 +11,7 @@ import { SCREENSHOT_MODE } from '@/config';
 import { shouldAskForReview, type ReviewContext } from '@/game/reviewPolicy';
 import { useSettings } from '@/store/settings';
 
+import { track } from './analytics';
 import { links, openLink } from './links';
 
 export const review = {
@@ -23,6 +24,7 @@ export const review = {
     try {
       if (!(await StoreReview.isAvailableAsync())) return false;
       noteReviewAsked(now);
+      track('review_prompt', { trigger: trigger.type });
       await StoreReview.requestReview();
       return true;
     } catch {

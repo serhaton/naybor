@@ -1,9 +1,10 @@
 /** Mağaza: tek ürün, "Reklamları kaldır". Fiyat mağazadan gelir; abonelik yok. */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
 import { Naybor } from '@/components/character/Naybor';
 import { AppText, BigButton, Header, Icon, Screen } from '@/components/ui';
+import { track } from '@/services/analytics';
 import { hasNoAds } from '@/data/products';
 import { useTranslation, type TranslationKey } from '@/i18n';
 import { haptics } from '@/services/haptics';
@@ -18,6 +19,8 @@ export function ShopScreen() {
   const [note, setNote] = useState<string | null>(null);
   const owned = hasNoAds(store.entitlements);
   const price = store.prices.noads;
+
+  useEffect(() => track('shop_view', {}), []);
 
   const onBuy = async () => {
     setNote(null);

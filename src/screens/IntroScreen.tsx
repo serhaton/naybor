@@ -14,6 +14,7 @@ import { getLevel } from '@/data/levels';
 import { compile, type Kind, type Level } from '@/engine';
 import { useTranslation, type TranslationKey } from '@/i18n';
 import { audio } from '@/services/audio';
+import { track } from '@/services/analytics';
 import { haptics } from '@/services/haptics';
 import { progress } from '@/store/progress';
 import { useSettings } from '@/store/settings';
@@ -73,7 +74,8 @@ export function IntroScreen() {
     }
   }, [step]);
 
-  const finish = () => {
+  const finish = (skipped: boolean) => {
+    track('intro_end', { skipped, step });
     useSettings.getState().setIntroSeen(true);
     progress.meet('bobo');
     if (router.canGoBack()) router.back();
@@ -101,7 +103,7 @@ export function IntroScreen() {
 
   const next = () => {
     if (step === 1) takeMiddle();
-    else if (step >= SCENES - 1) finish();
+    else if (step >= SCENES - 1) finish(false);
     else goTo(step + 1);
   };
 
@@ -111,7 +113,7 @@ export function IntroScreen() {
 
   return (
     <Screen narrow>
-      <View style={{ flexDirection: 'row', justifyContent: 'flex-end', minHeight: s(48) }}>{last ? null : <BigButton label={t('common.skip')} tone="ghost" compact onPress={finish} testID="intro-skip" />}</View>
+      <View style={{ flexDirection: 'row', justifyContent: 'flex-end', minHeight: s(48) }}>{last ? null : <BigButton label={t('common.skip')} tone="ghost" compact onPress={() => finish(true)} testID="intro-skip" />}</View>
 
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.lg }}>
         {last ? (

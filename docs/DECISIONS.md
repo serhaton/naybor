@@ -17,6 +17,9 @@ Görev tanımında açık bırakılan ya da Pengolo'nun kanıtlanmış çözüm�
 | Tema cihazın açık/koyu ayarını izler, ayrı ayar yok | Ayar listesinde istenmedi | `src/theme/index.ts` |
 | Git deposu açıldı ama hiçbir şey commit edilmedi | Commit istenmedi; oyun depolarında kişisel hesap kullanılıyor | — |
 | `expo` paketi 58.1.1'e yükseltildi (`expo install --fix`) | `expo-doctor` 20/20 geçsin | `package.json` |
+| Ölçüm: Google Analytics for Firebase (`@react-native-firebase/analytics`), Pengolo ile aynı yapı. Oyun kodu yalnızca `track` çağırır; geliştirme ve ekran görüntüsü kipinde toplama kapalı; otomatik ekran raporu kapalı, ekranlar kök yerleşimden gönderilir | Hangi seviyelerin zor olduğu, nerede bırakıldığı, yardım ve reklam kullanımı | `src/services/analytics.ts`, `src/services/analytics.firebase.ts`, `firebase.json` |
+| Firebase yapılandırma dosyaları (`firebase/`) depoya girmez | Depo herkese açık | `.gitignore`; dosyalar Firebase konsolundan (proje `naybors-977a5`) |
+| GA özel boyut ve metrikleri betikle tanımlanır (GA mülkü 569516799); yeni olay parametresi eklenince betik de güncellenir | Parametreler raporlarda kırılım olsun | `scripts/analytics/ga_definitions.py` |
 
 ## Kimlikler ve adlar
 
@@ -38,8 +41,9 @@ Görev tanımında açık bırakılan ya da Pengolo'nun kanıtlanmış çözüm�
 | Küsen bir karakter varsa çıkmaz penceresi hemen açılır (başka hazır karakter olsa bile) | Sayım asla artmaz; o konum artık temizlenemez | `src/game/session.ts` → `statusOf` |
 | "Sadece N Naybor kalmıştı!" satırı, kalan sayı 3 ya da tahtanın çeyreği kadar azsa çıkar | Yalnızca gerçekten yaklaşmışken söylensin | `src/screens/GameScreen.tsx` |
 | Kurtar, yıldız hesabında ipucu gibi sayılır (en çok 1 yıldız) | Çözücü yardımı | `src/engine/scoring.ts` |
-| Geri alma ilk 20 seviyede sınırsız ama yıldız için sayılır | 3 yıldız = hiç geri alma yok | `src/engine/scoring.ts` |
-| İlk 8 seviyede ipucu ücretsiz ve günlük hakkı harcamaz | Öğreticide reklam yok | `src/screens/GameScreen.tsx` |
+| Geri alma günde 3 hak (yerel gece yarısı yenilenir); öğretici 6 seviyede, Günün Bulmacası'nın alıştırma turunda ve "Reklamları kaldır" sahiplerinde sınırsız. Yıldız için yine sayılır | Kullanıcı kararı (13 Aralık 2026); eskiden ilk 20 seviyede sınırsız, sonra seviye başına 3 | `src/game/helpRights.ts`, `src/engine/scoring.ts` → `HELP` |
+| İpucu günde 1 ücretsiz, "Reklamları kaldır" sahiplerine 3 (değişmedi; mağazada vaat edildi). Öğretici 6 seviyede ve alıştırma turunda sınırsız ve günlük hakkı harcamaz | Öğreticide reklam yok | `src/game/helpRights.ts` → `freePerDay` |
+| Hak bitince ödüllü reklam o türe +3 hak ekler (ipucu için +3 ipucu, geri alma için +3 geri alma); haklar o günün havuzuna girer, gece yarısı düşer; ipucu kendiliğinden harcanmaz | Kullanıcı kararı (13 Aralık 2026); geri almayla aynı akış | `src/screens/GameScreen.tsx` → `moreUndos`, `confirmHint` |
 | Erken uyarı "Otomatik": 1. dünyada çözümsüz hamleden hemen sonra; sonraki dünyalarda, Günün Bulmacası ve Sonsuz modda gecikmeli (çözümsüz yolda 2 hamle daha yapılınca) | Hemen uyarı her hamleyi sınamaya yarıyordu; hiç uyarmamak ise oyuncuyu görünmeyen bir çıkmazda boşuna oynatıyordu (246. seviye geri bildirimi) | `src/store/settings.ts` → `warningMode`, `LATE_WARNING_MOVES` |
 | Reklamla gelen +3 geri alma hakkının hepsi oyuncuya kalır (eskiden biri hemen harcanıyordu); üst bilgideki yıldızların yanında isabet yüzdesi görünür | "+3" yazıp 2 hak bırakmak ve yıldızın neden düşmediğinin anlaşılmaması kafa karıştırıyordu | `src/screens/GameScreen.tsx` |
 | Günün Bulmacası süre sıralaması: zorluk kademesi başına günlük (yinelenen) Game Center tablosu; süre ilk açılıştan ölçülür ve cihazda saklanır; ana ekranda günün sırası rozeti. Usta zorluğu için 4 başarım | Günlük rekabet ve zor oynayanlara hedef; tek tabloda Kolay kademe hep öne geçerdi | `src/services/dailyRank.ts`, `src/game/dailyLocal.ts`, `modules/game-center` → `loadRank` |
@@ -71,10 +75,11 @@ Görev tanımında açık bırakılan ya da Pengolo'nun kanıtlanmış çözüm�
 | Kadro haftanın gününe göre: pazartesi hafif, pazar en zor | Haftalık ritim | `src/engine/daily.ts` → `DAILY_CASTS` |
 | Tanışılmamış tür günlük bulmacada çıkarsa tanışma kartı orada gösterilir | Kuralı bilmeden oynatmamak için | `src/game/tips.ts` → `unmetKinds` |
 | Günün Bulmacası'nda ilk çözüm geçerlidir (yıldız, puan, süre, tablo). Çözmeden önce "Baştan" serbest; çözdükten sonra "Tekrar oyna" sayılmayan bir alıştırma turudur | Kullanıcı kararı (5 Aralık 2026): tekrar oynanabilsin ama skor iyileştirilemesin, yoksa çözüm ezberlenir. Reklamlı "ikinci deneme" kaldırıldı | `src/screens/GameScreen.tsx`, `src/screens/DailyScreen.tsx`, `src/game/dailyLocal.ts` |
-| Süre ilk açılıştan ilk çözüme ölçülür; çıkıp girmek ya da baştan başlamak sıfırlamaz. Oyun sırasında üst barda sayaç görünür; alıştırma turunda sayaç yoktur, yerinde "bugünkü skorun belli" notu durur | Baştan başlayıp çözümü ezberleyen süreden kaybeder | `src/screens/GameScreen.tsx` (`DailyTimer`) |
+| Süre, tanışma kartlarının sonuncusu kapanınca başlar ve ilk çözüme kadar ölçülür; çıkıp girmek ya da baştan başlamak sıfırlamaz. Kartlar açıkken sayaç 0:00'da durur. Oyun sırasında üst barda sayaç görünür; alıştırma turunda sayaç yoktur, yerinde "bugünkü skorun belli" notu durur | Baştan başlayıp çözümü ezberleyen süreden kaybeder; kart okumak süreye yazılmasın (kullanıcı kararı 13 Aralık 2026) | `src/screens/GameScreen.tsx` (`DailyTimer`, tanışma kartı `onDone`) |
 | Günün Bulmacası 12, Sonsuz mod 60 seviye bitince açılır | Kiki öğrenildikten sonra; görev tanımı | `src/game/unlocks.ts` |
 | Bulmaca numarası 1 Aralık 2026 = 1 | Yayından önce de pozitif; ilk gün #1 olsun istenirse yayın tarihine çekilir | `src/game/daily.ts` → `dailyNumber` |
-| Bildirim yok | Görev tanımı; izin istemiyoruz | — |
+| Günlük hatırlatma: yerel bildirim, her akşam 19:00 (yerel), yalnızca o anın bulmacası çözülmediyse; 7 gün ilerisi kurulur, uygulama her açıldığında yenilenir. Varsayılan kapalı; Günün Bulmacası çözülünce sonuç penceresinde ve Günün Bulmacası ekranında teklif edilir, Ayarlar'dan açılıp kapanır. Dokununca Günün Bulmacası açılır. Push yok | Kullanıcı kararı (13 Aralık 2026); Pengolo'daki altyapı | `src/game/reminderPlan.ts`, `src/services/reminders.ts`, `src/components/game/ReminderOffer.tsx` |
+| Günün Bulmacası ekranındaki "Bugün N. sıradasın" rozetine dokununca oyuncunun zorluk kademesindeki günlük süre tablosu bugünün sıralamasıyla açılır | Kullanıcı isteği (13 Aralık 2026) | `src/services/gameCenter.ts` → `showLeaderboard`, `modules/game-center` (`daily`) |
 
 ## Reklam, satın alma, puanlama
 
@@ -82,7 +87,7 @@ Görev tanımında açık bırakılan ya da Pengolo'nun kanıtlanmış çözüm�
 |---|---|---|
 | Rıza formu, izleme izni ve reklam SDK'sı 8 seviye bitince başlar; ana ekranda, haritada ya da tanışma seviyesi olmayan 10+ seviyede | Intro ve öğreticide soru yok; Kiki kartının üstüne pencere binmesin | `src/services/ads.config.ts`, `src/screens/GameScreen.tsx` |
 | Geçiş reklamı: 10. seviyeden önce yok, 3 seviyede bir VE en az 120 sn | Görev tanımı | `src/services/ads.config.ts` |
-| Reklam yoksa: "Şu an gösterecek reklam yok" denir ve (geri alma sınırlıysa) 1 geri alma verilir | Ölü düğme olmasın (inceleme dersi) | `src/screens/GameScreen.tsx` → `watch` |
+| Ödül yalnızca reklam sonuna kadar izlenince verilir. İnternet yoksa ödüllü reklam hiç açılmaz ("İnternet bağlantısı yok" denir); reklam yoksa "Şu an gösterecek reklam yok" denir. Teselli hakkı yok | Reklam izlenmeden ödül olmasın (kullanıcı kararı 13 Aralık 2026) | `src/services/ads.ts` → `online`, `src/screens/GameScreen.tsx` → `watch` |
 | Gerçek reklam birimleri boş; boşken Google test birimleri (geliştirme) ya da reklamsız (yayın) | Kimlikler sende | `src/services/ads.config.ts`, `app.json` |
 | "Gizlilik seçenekleri" satırı yalnızca rıza formunun gerektiği bölgelerde görünür | UMP kuralı | `src/services/ads.ts` |
 | Puanlama isteği "Sonraki"ye basınca, reklamdan önce; istendiyse o geçişte reklam yok | Aynı anda iki pencere olmasın | `src/screens/GameScreen.tsx` → `onNext` |

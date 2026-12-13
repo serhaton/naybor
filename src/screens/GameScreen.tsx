@@ -18,28 +18,31 @@ import { Confetti } from '@/components/game/Confetti';
 import { ControlButton } from '@/components/game/ControlButton';
 import { HowToSheet } from '@/components/game/HowToSheet';
 import { MeetCard } from '@/components/game/MeetCard';
+import { ReminderOffer } from '@/components/game/ReminderOffer';
 import { TipBubble } from '@/components/game/TipBubble';
 import { AppText, BigButton, Icon, IconButton, Screen, Sheet, Stars } from '@/components/ui';
 import { DEV_TOOLS, SCREENSHOT_MODE, SITE_URL } from '@/config';
 import { isBigLevel } from '@/data/levels';
-import { hasNoAds } from '@/data/products';
 import { HELP, LEVEL_COUNT, TUTORIAL_LEVELS, compile, countOf, createSolver, finalScore, readyMask, worldOf, type EndlessDifficulty, type Kind, type Level, type Tile } from '@/engine';
 import { dailyStreak, shareText } from '@/game/daily';
 import { dailyStartedAt, endDailyRun, loadDailyTime, recordDailyTime } from '@/game/dailyLocal';
-import { applyHint, canUndo, grantUndos, remaining, rescue, startSession, starsOf, tapBit, undo, type Session } from '@/game/session';
+import { freePerDay, helpLeft } from '@/game/helpRights';
+import { applyHint, canUndo, remaining, rescue, startSession, starsOf, tapBit, undo, type Session } from '@/game/session';
 import { HOLD_LEVEL, POINTER_LEVELS, nearCharacterIntro, tipFor, unmetKinds } from '@/game/tips';
 import { useTranslation, type TranslationKey } from '@/i18n';
+import { hasNoAds } from '@/data/products';
 import { ads } from '@/services/ads';
+import { track, type PlayMode } from '@/services/analytics';
 import { audio } from '@/services/audio';
 import { todayKey } from '@/services/clock';
 import { syncDailyRank, useDailyRank } from '@/services/dailyRank';
+import { useStore } from '@/services/store';
 import { devDriver, useDevDriver } from '@/services/devDriver';
 import { haptics } from '@/services/haptics';
 import { music } from '@/services/music';
 import { review } from '@/services/review';
-import { useStore } from '@/services/store';
 import { progress } from '@/store/progress';
-import { LATE_WARNING_MOVES, freeHintsLeft, useSettings, warningMode } from '@/store/settings';
+import { LATE_WARNING_MOVES, useSettings, warningMode } from '@/store/settings';
 import { radius, s, shadow, spacing, useTheme, worldTints } from '@/theme';
 
 export interface GameDemo {
@@ -108,13 +111,8 @@ export function GameScreen({ mode, level, levelId = 0, dateKey = '', practice = 
   const solver = useMemo(() => createSolver(compiled, SOLVER_BUDGET), [compiled]);
   const tutorial = mode === 'campaign' && levelId <= TUTORIAL_LEVELS;
   const world = mode === 'campaign' ? worldOf(levelId) : 0;
-  const rules = useMemo(
-    () => ({
-      unlimitedUndo: (mode === 'campaign' && levelId <= HELP.unlimitedUndoUntil) || practice,
-      freeUndos: HELP.freeUndosPerLevel,
-    }),
-    [mode, levelId, practice],
-  );
+  // Geri alma oturumda sınırsızdır; günlük hak havuzunu bu ekran denetler (game/helpRights.ts).
+  const rules = useMemo(() => ({ unlimitedUndo: true, freeUndos: 0 }), []);
 
   const [session, setSession] = useState<Session>(() => {
     const fresh = startSession(compiled, rules);
@@ -173,7 +171,8 @@ export function GameScreen({ mode, level, levelId = 0, dateKey = '', practice = 
   const timed = mode === 'daily' && !practice && !demo;
   // Alıştırma turunda sayaç işlemez: yerinde ilk çözümün (geçerli olan) süresi durur.
   const [firstTime] = useState(() => (mode === 'daily' && practice && !demo ? (loadDailyTime(dateKey)?.ms ?? 0) : 0));
-  const [dailyStart, setDailyStart] = useState(() => (timed ? dailyStartedAt(dateKey, clock()) : 0));
+  // Saat, tanışma kartlarının (eğitim pencereleri) sonuncusu kapanınca başlar; o zamana dek 0 (başlamadı).
+  const [dailyStart, setDailyStart] = useState(() => (timed && meetQueue.length === 0 ? dailyStartedAt(dateKey, clock()) : 0));
 
   const say = (text: string, tone: 'info' | 'warn' = 'info') => {
     if (messageTimer.current) clearTimeout(messageTimer.current);
@@ -194,10 +193,39 @@ export function GameScreen({ mode, level, levelId = 0, dateKey = '', practice = 
   const assist = tutorial && settings.assist === 'master' ? 'normal' : settings.assist;
   const warning = tutorial ? 'never' : warningMode(settings.earlyWarning, mode === 'campaign' ? world : 9);
   const dayKey = todayKey();
-  const hintsPerDay = noAds ? HELP.freeHintsPerDayNoAds : HELP.freeHintsPerDay;
-  const freeHints = freeHintsLeft(settings, dayKey, hintsPerDay);
+  // Öğretici seviyelerde ve sayılmayan alıştırma turunda haklar sınırsızdır.
+  const unlimitedHelp = tutorial || practice;
+  const hintsLeft = unlimitedHelp ? Infinity : helpLeft(settings.help, 'hint', dayKey, freePerDay('hint', noAds));
+  // "Reklamları kaldır" sahiplerinde geri alma sınırsızdır; ipucu kuralı değişmez.
+  const unlimitedUndo = unlimitedHelp || noAds;
+  const undosLeft = unlimitedUndo ? Infinity : helpLeft(settings.help, 'undo', dayKey, freePerDay('undo', noAds));
   const tiles = level.tiles;
   const nameOf = (kind: Kind) => t(`kind.${kind}` as TranslationKey);
+
+  // --- Ölçüm: tahtayı tanımlayan ortak alanlar ---
+  const board = {
+    mode: mode as PlayMode,
+    level: mode === 'campaign' ? levelId : 0,
+    world,
+    difficulty: difficulty ?? '',
+    assist,
+  };
+  const seconds = () => Math.round((clock() - startedAt.current) / 1000);
+  // Çıkışta (bileşen kapanırken) son durum okunur.
+  const live = useRef({ session, attempt, board });
+  useEffect(() => {
+    live.current = { session, attempt, board };
+  });
+  useEffect(() => {
+    if (demo) return;
+    track('level_start', { ...live.current.board, attempt: 0, practice });
+    return () => {
+      if (finished.current) return;
+      const { session: last, attempt: tries, board: info } = live.current;
+      track('level_quit', { ...info, remaining: remaining(last), moves: last.moves, attempt: tries, seconds: seconds(), practice });
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // --- Hamle sonrası: kazanma, çıkmaz, erken uyarı ---
   useEffect(() => {
@@ -243,6 +271,21 @@ export function GameScreen({ mode, level, levelId = 0, dateKey = '', practice = 
         progress.completeEndless();
       }
       setOutcome({ stars, score, best, doubled: false, streak, timeMs });
+      track('level_complete', {
+        ...board,
+        stars,
+        score,
+        moves: session.moves,
+        par: compiled.n,
+        hints: session.hintsUsed,
+        undos: session.undosUsed,
+        rescues: session.rescues,
+        attempt,
+        seconds: seconds(),
+        max_combo: session.maxCombo,
+        practice,
+        streak,
+      });
       const timer = setTimeout(() => {
         audio.play(mode === 'campaign' && isBigLevel(levelId) ? 'bigwin' : 'win');
         haptics.success();
@@ -251,6 +294,7 @@ export function GameScreen({ mode, level, levelId = 0, dateKey = '', practice = 
       return () => clearTimeout(timer);
     }
     if (session.status === 'stuck') {
+      track('level_stuck', { ...board, reason: session.stuckReason ?? '', remaining: remaining(session), moves: session.moves });
       audio.play('sulk');
       haptics.nope();
       const timer = setTimeout(() => {
@@ -346,29 +390,23 @@ export function GameScreen({ mode, level, levelId = 0, dateKey = '', practice = 
   })();
 
   // --- Ödüllü reklam (yalnızca oyuncu isterse) ---
-  const watch = async (onEarned: () => void, consolation: boolean) => {
+  const watch = async (placement: 'hint' | 'undo' | 'rescue' | 'double', onEarned: () => void) => {
     if (busy) return;
     setBusy(true);
     const result = await ads.showRewarded();
     setBusy(false);
-    if (result !== 'unavailable') rewardedShown.current = true;
-    if (result === 'earned') {
-      onEarned();
-    } else if (result === 'unavailable') {
-      // Dürüst yanıt: reklam yok. Sınırlı geri alma varsa küçük bir teselli verilir.
-      if (consolation && session.undosLeft !== Infinity) {
-        setSession((current) => grantUndos(current, HELP.consolationUndos));
-        say(`${t('game.ad.unavailable')} ${t('game.ad.consolation')}`);
-      } else {
-        say(t('game.ad.unavailable'));
-      }
-    } else {
-      say(t('game.ad.closed'));
-    }
+    track('ad_rewarded', { placement, result });
+    if (result === 'earned' || result === 'closed') rewardedShown.current = true;
+    // Ödül yalnızca reklam sonuna kadar izlenince verilir: internet ya da reklam yoksa hiçbir şey verilmez.
+    if (result === 'earned') onEarned();
+    else if (result === 'offline') say(t('game.ad.offline'), 'warn');
+    else if (result === 'unavailable') say(t('game.ad.unavailable'));
+    else say(t('game.ad.closed'));
   };
 
   // --- Geri al / ipucu / baştan / kurtar ---
   const doUndo = () => {
+    if (!unlimitedUndo) settings.spendHelp('undo', dayKey);
     setSession((current) => undo(current, compiled));
     audio.play('undo');
     haptics.select();
@@ -378,7 +416,8 @@ export function GameScreen({ mode, level, levelId = 0, dateKey = '', practice = 
 
   const onUndo = () => {
     if (!canUndo(session)) return;
-    if (session.undosLeft <= 0) {
+    if (undosLeft <= 0) {
+      track('help_offer', { kind: 'undo', mode, level: board.level });
       setSheet('undo');
       return;
     }
@@ -386,12 +425,14 @@ export function GameScreen({ mode, level, levelId = 0, dateKey = '', practice = 
   };
 
   const moreUndos = () => {
-    void watch(() => {
+    void watch('undo', () => {
       // Söz verilen hakların hepsi oyuncuya kalır; geri almayı kendisi yapar.
-      setSession((current) => grantUndos(current, HELP.undosPerAd));
+      settings.grantHelp('undo', dayKey);
+      track('help_used', { kind: 'undo_refill', method: 'video', mode, level: board.level });
       audio.play('coin');
+      say(t('game.undo.added', { n: HELP.perAd }));
       setSheet((current) => (current === 'undo' ? 'none' : current));
-    }, true).then(() => setSheet((current) => (current === 'undo' ? 'none' : current)));
+    }).then(() => setSheet((current) => (current === 'undo' ? 'none' : current)));
   };
 
   const onHint = () => {
@@ -402,17 +443,19 @@ export function GameScreen({ mode, level, levelId = 0, dateKey = '', practice = 
       return;
     }
     // Hakkı varsa sormadan verir; yalnızca ücretsiz hak bittiyse reklam için sorar.
-    if (tutorial) {
-      giveHint();
-    } else if (freeHints > 0) {
-      settings.spendHint(dayKey);
-      giveHint();
+    if (unlimitedHelp) {
+      giveHint(tutorial ? 'tutorial' : 'free');
+    } else if (hintsLeft > 0) {
+      settings.spendHelp('hint', dayKey);
+      giveHint('free');
     } else {
+      track('help_offer', { kind: 'hint', mode, level: board.level });
       setSheet('hint');
     }
   };
 
-  const giveHint = () => {
+  const giveHint = (method: 'tutorial' | 'free') => {
+    track('help_used', { kind: 'hint', method, mode, level: board.level });
     setSession((current) => applyHint(current, solver));
     audio.play('hint');
     haptics.select();
@@ -421,7 +464,13 @@ export function GameScreen({ mode, level, levelId = 0, dateKey = '', practice = 
 
   const confirmHint = () => {
     setSheet('none');
-    void watch(giveHint, true);
+    void watch('hint', () => {
+      // Söz verilen hakların hepsi oyuncuya kalır; ipucunu kendisi ister.
+      settings.grantHelp('hint', dayKey);
+      track('help_used', { kind: 'hint_refill', method: 'video', mode, level: board.level });
+      audio.play('coin');
+      say(t('game.hint.added', { n: HELP.perAd }));
+    });
   };
 
   const restart = () => {
@@ -431,6 +480,7 @@ export function GameScreen({ mode, level, levelId = 0, dateKey = '', practice = 
     if (timed) setDailyStart(dailyStartedAt(dateKey, clock()));
     setSession((current) => startSession(compiled, rules, current.moves));
     setAttempt((value) => value + 1);
+    track('level_start', { ...board, attempt: attempt + 1, practice });
     setOutcome(null);
     setWarn(false);
     setMessage(null);
@@ -441,12 +491,13 @@ export function GameScreen({ mode, level, levelId = 0, dateKey = '', practice = 
   const onRestart = restart;
 
   const onRescue = () => {
-    void watch(() => {
+    void watch('rescue', () => {
+      track('help_used', { kind: 'rescue', method: 'video', mode, level: board.level });
       setSession((current) => rescue(current, compiled, solver));
       audio.play('rescue');
       haptics.success();
       setSheet('none');
-    }, true);
+    });
   };
 
   // --- Çıkış ve sonraki ---
@@ -480,7 +531,7 @@ export function GameScreen({ mode, level, levelId = 0, dateKey = '', practice = 
 
   const onDouble = () => {
     if (!outcome || outcome.doubled) return;
-    void watch(() => {
+    void watch('double', () => {
       const score = outcome.score * 2;
       if (mode === 'campaign')
         progress.completeLevel({
@@ -501,7 +552,7 @@ export function GameScreen({ mode, level, levelId = 0, dateKey = '', practice = 
       audio.play('coin');
       haptics.success();
       setOutcome({ ...outcome, score, doubled: true });
-    }, false);
+    });
   };
 
   const onShare = () => {
@@ -523,6 +574,7 @@ export function GameScreen({ mode, level, levelId = 0, dateKey = '', practice = 
       streakLabel: t('daily.days'),
       url: `${SITE_URL}/get/?l=${language}`,
     });
+    track('share', { content_type: 'daily_result' });
     Share.share({ message }).catch(() => {});
   };
 
@@ -598,8 +650,8 @@ export function GameScreen({ mode, level, levelId = 0, dateKey = '', practice = 
 
   const line = inspectText ?? message?.text ?? (warn ? t('game.warning') : null);
   const lineTone = inspectText ? 'info' : message ? message.tone : 'warn';
-  const undoBadge = session.undosLeft === Infinity ? '∞' : String(session.undosLeft);
-  const outOfUndos = session.undosLeft <= 0;
+  const undoBadge = undosLeft === Infinity ? '∞' : String(undosLeft);
+  const outOfUndos = undosLeft <= 0;
 
   const overlay = (
     <>
@@ -608,7 +660,12 @@ export function GameScreen({ mode, level, levelId = 0, dateKey = '', practice = 
           key={meetQueue[0]}
           kind={meetQueue[0] as Kind}
           onDone={() => {
-            if (!demo) progress.meet(meetQueue[0] as Kind);
+            if (!demo) {
+              progress.meet(meetQueue[0] as Kind);
+              // Son tanışma kartı kapandı: Günün Bulmacası'nın saati şimdi başlar.
+              if (timed && meetQueue.length === 1 && dailyStart === 0) setDailyStart(dailyStartedAt(dateKey, clock()));
+              track('character_meet', { character: meetQueue[0] as Kind, level: board.level });
+            }
             setMeetQueue((queue) => queue.slice(1));
           }}
         />
@@ -852,8 +909,8 @@ export function GameScreen({ mode, level, levelId = 0, dateKey = '', practice = 
         <ControlButton
           icon="hint"
           label={t('game.hint')}
-          badge={tutorial ? '∞' : freeHints > 0 ? String(freeHints) : undefined}
-          badgeIcon={!tutorial && freeHints === 0 ? 'film' : undefined}
+          badge={hintsLeft === Infinity ? '∞' : hintsLeft > 0 ? String(hintsLeft) : undefined}
+          badgeIcon={hintsLeft === 0 ? 'film' : undefined}
           onPress={onHint}
           disabled={session.status !== 'playing'}
           testID="hint"
@@ -875,11 +932,12 @@ function DailyTimer({ startedAt, finalMs, label }: { startedAt: number; finalMs:
   const { colors } = useTheme();
   const [now, setNow] = useState(clock);
   useEffect(() => {
-    if (finalMs !== null) return;
+    if (finalMs !== null || startedAt === 0) return;
     const timer = setInterval(() => setNow(clock()), 1000);
     return () => clearInterval(timer);
   }, [finalMs, startedAt]);
-  const time = formatDuration(finalMs ?? Math.max(0, now - startedAt));
+  // startedAt 0: saat henüz başlamadı (tanışma kartları açık).
+  const time = formatDuration(finalMs ?? (startedAt === 0 ? 0 : Math.max(0, now - startedAt)));
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: s(4), backgroundColor: colors.surface, borderRadius: radius.md, paddingHorizontal: s(8), paddingVertical: s(2) }} accessible accessibilityLabel={`${label}: ${time}`}>
       <Icon name="clock" color={colors.primary} size={16} />
@@ -1057,6 +1115,8 @@ function CompleteSheet({
       ) : null}
       {mode === 'endless' && onAnother ? <BigButton label={t('complete.another')} icon="play" onPress={onAnother} testID="complete-next" /> : null}
       {mode === 'daily' && !practice ? <BigButton label={t('complete.share')} icon="share" onPress={onShare} /> : null}
+      {/* Günün Bulmacası çözülünce: hatırlatma kapalıysa sorulur (ilk çözümde ve sonrasında, açılana dek). */}
+      {mode === 'daily' && !practice ? <ReminderOffer /> : null}
       {canDouble && !outcome.doubled ? <BigButton label={t('complete.double')} icon="film" tone="secondary" compact disabled={busy} onPress={onDouble} testID="complete-double" /> : null}
       <View style={{ flexDirection: 'row', gap: spacing.sm }}>
         <BigButton label={t('complete.replay')} icon="restart" tone="secondary" compact style={{ flex: 1 }} onPress={onReplay} />

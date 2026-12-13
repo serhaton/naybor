@@ -52,6 +52,10 @@ keytool -genkeypair -v -storetype JKS -keystore ~/.android-keys/naybor-upload.jk
   - `android.blockedPermissions` (RECORD_AUDIO, READ/WRITE_EXTERNAL_STORAGE, SYSTEM_ALERT_WINDOW), `android.allowBackup: false` (C-13)
   - `react-native-google-mobile-ads`: Naybors'un uygulama kimlikleri, `delayAppMeasurementInit: true`, `userTrackingUsageDescription`, `skAdNetworkItems` (A-14, D-7)
   - `expo-tracking-transparency`: `userTrackingPermission` (İngilizce varsayılan; Türkçesi `locales/tr.json` → `ios.NSUserTrackingUsageDescription`)
+  - Firebase: `ios.googleServicesFile` ve `android.googleServicesFile` → `./firebase/…`; `"@react-native-firebase/app"`, `"@react-native-firebase/analytics"`; `expo-build-properties` → `"ios": { "useFrameworks": "dynamic" }`
+  - `["expo-notifications", { "icon": "./assets/notification-icon.png", "enableRemoteNotifications": false }]` (yalnızca yerel bildirim; push yetkisi eklenmesin)
+- [ ] Firebase dosyaları yerinde (depoda yok, `.gitignore`): `ls firebase/` → `GoogleService-Info.plist` ve `google-services.json`, ikisi de `naybors-977a5` projesinin. Yoksa Firebase konsolundan indirilir.
+- [ ] Yeni bir olay parametresi eklendiyse GA tanımları güncel: `python3 scripts/analytics/ga_definitions.py --dry-run` → "Eklenecek: 0".
 - [ ] `locales/en.json` ve `locales/tr.json` `{ "ios": {…}, "android": {…} }` biçiminde. (C-5)
 - [ ] Eski oyunların izi yok: (H-13, D-12)
 
@@ -94,7 +98,8 @@ grep -E "NSMicrophone|NSFaceID|NSCamera|NSLocation|NSPhotoLibrary|NSContacts|NSM
 /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$PL"
 /usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$PL"
 /usr/libexec/PlistBuddy -c "Print :GADApplicationIdentifier" "$PL"             # Naybors'un iOS AdMob kimliği
-cat ios/Naybors/Naybors.entitlements                                # CloudKit / icloud-container yok (B-2)
+cat ios/Naybors/Naybors.entitlements                                # CloudKit / icloud-container yok (B-2); aps-environment yok (push yok)
+ls ios/Naybors/GoogleService-Info.plist                            # Firebase yapılandırması kopyalandı
 ls ios/Naybors/Supporting/*.lproj 2>/dev/null                      # en ve tr InfoPlist.strings
 ```
 
@@ -230,16 +235,20 @@ keytool -list -v -keystore ~/.android-keys/naybor-upload.jks -alias naybor-uploa
 - [ ] Release APK Galaxy A21'de açıldı, çökme yok; bir bölüm oynandı. (C-4, C-10)
 - [ ] AAB yükleme anahtarıyla imzalı.
 - [ ] `versionCode` Play'deki son yüklemeden büyük. (C-3)
-- [ ] Play Console → App bundle explorer → Permissions: beklenmeyen izin yok. (C-13)
+- [ ] Play Console → App bundle explorer → Permissions: beklenmeyen izin yok. Beklenenler: INTERNET, VIBRATE, MODIFY_AUDIO_SETTINGS, AD_ID, ACCESS_NETWORK_STATE, ACCESS_WIFI_STATE, WAKE_LOCK, POST_NOTIFICATIONS, RECEIVE_BOOT_COMPLETED (hatırlatma ve Firebase) ve kütüphanelerin kendi izinleri. (C-13)
 - [ ] Kapalı teste giden derleme gerçek reklam göstermiyor. (C-7)
 
 ## 4. Gerçek cihaz denemeleri (Release derlemesiyle, iki platformda)
 
 - [ ] **Temiz kurulum akışı:** giriş → bölüm 1–8 (reklam yok, banner yok) → 8. bölümden sonra izin formu (yalnızca gereken bölgede) → iOS izleme penceresi → reklam SDK'sı. İlk açılışta hiçbir izin penceresi yok. (A-14, D-9)
-- [ ] **Reklam yokken:** uçak modunda bölüm bitir, ipucu ve geri alma düğmelerine bak, bölüm geç. Tepkisiz düğme, bekleyen geçiş, boş kutu yok. (A-6)
+- [ ] **Reklam yokken:** uçak modunda bölüm bitir, ipucu ve geri alma düğmelerine bak, bölüm geç. Tepkisiz düğme, bekleyen geçiş, boş kutu yok. Hak bitmişken ödüllü video iste: "İnternet bağlantısı yok" mesajı çıkar, hiçbir hak verilmez. (A-6)
 - [ ] **Reklam varken** (test birimleriyle): banner oyun ekranında ve haritada; giriş, bölüm 1–8, karakter kartı, Ayarlar ve satın alma ekranında yok. Tam ekran reklam 10. bölümden önce yok; en sık 3 bölümde bir ve en az 120 sn arayla; yalnızca biten bölümden sonra. Baştan başlatma reklam göstermiyor. (D-8, D-10)
-- [ ] **Ödüllü videolar:** +3 geri alma, ipucu, kurtarma, çift puan, ikinci günlük deneme; yarıda kapatınca ödül yok. (D-13)
-- [ ] **Satın alma** (sandbox / License testing): satın al → banner ve tam ekran reklam kalkar, günde 3 ipucu; uygulamayı sil-kur → Ayarlar → Satın alımları geri yükle → geri gelir. Hesapta ürün yokken ayrı mesaj. Uçak modunda anlaşılır mesaj. (E-3, E-4)
+- [ ] **Ödüllü videolar:** +3 geri alma, +3 ipucu, kurtarma, çift puan, ikinci günlük deneme; yarıda kapatınca ödül yok. (D-13)
+- [ ] **Günlük haklar:** ipucu günde 1 (Reklamları Kaldır ile 3), geri alma günde 3; öğretici 1–6, alıştırma turu ve Reklamları Kaldır sahiplerinde geri alma ∞. Ertesi gün (yerel gece yarısı) sayaçlar yenilenir.
+- [ ] **Günlük hatırlatma:** Günün Bulmacası'nı çöz → sonuç penceresinde "Her gün hatırlatayım mı?" → izin penceresi → açık. Ayarlar → Günlük hatırlatma kapat/aç. Cihaz saatini 18:59'a alıp bulmacayı çözmeden bekle → 19:00'da bildirim gelir, dokununca Günün Bulmacası açılır; çözülmüş günde gelmez.
+- [ ] **Günün Bulmacası saati:** tanışma kartı çıkan bir günde kartlar açıkken sayaç 0:00'da durur, son kart kapanınca başlar. "Bugün N. sıradasın" rozetine dokununca bugünün tablosu açılır.
+- [ ] **Firebase:** uygulamayı `-FIRDebugEnabled` ile aç (`xcrun devicectl device process launch … -- -FIRDebugEnabled`; Android: `adb shell setprop debug.firebase.analytics.app com.serhatonal.naybor`) → Firebase → DebugView'da `level_start`, `level_complete`, `help_used`, ekranlar ve kullanıcı özellikleri görünür. Sonra `-FIRDebugDisabled` ile kapat.
+- [ ] **Satın alma** (sandbox / License testing): satın al → banner ve tam ekran reklam kalkar, günde 3 ipucu, geri alma ∞; uygulamayı sil-kur → Ayarlar → Satın alımları geri yükle → geri gelir. Hesapta ürün yokken ayrı mesaj. Uçak modunda anlaşılır mesaj. (E-3, E-4)
 - [ ] **Game Center / Play Games:** giriş penceresini kapat → satır toparlanıyor; girişsiz oyun tam çalışıyor; girişliyken skor ve başarım gidiyor; liderlik tablosu açılıyor. (F-1, F-2, C-9)
 - [ ] **Bulut yedeği:** bir cihazda ilerle, ikinci cihazda (ya da sil-kur) ilerleme geliyor; "İlerlemeyi sıfırla" sonrası eski kayıt geri gelmiyor. (G-3)
 - [ ] **Ses:** sessiz anahtarı, başka uygulamadan müzik, reklam sırasında susma, arka plana geçince durma. (A-20)

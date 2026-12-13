@@ -11,14 +11,12 @@ export const SCORE = {
 } as const;
 
 export const HELP = {
-  /** Bu seviyeye kadar (dahil) geri alma sınırsızdır. */
-  unlimitedUndoUntil: 20,
-  freeUndosPerLevel: 3,
-  undosPerAd: 3,
-  /** Reklam yüklenemezse verilen teselli. */
-  consolationUndos: 1,
+  /** Her gün verilen ücretsiz haklar (src/game/helpRights.ts). İpucu: "Reklamları kaldır" sahiplerine 3 (mağazada vaat edildi). */
   freeHintsPerDay: 1,
   freeHintsPerDayNoAds: 3,
+  freeUndosPerDay: 3,
+  /** Ödüllü reklam başına o türe eklenen hak. */
+  perAd: 3,
 } as const;
 
 /** Bir hamleden sonraki çarpan: süre içindeyse bir artar, değilse 1'e döner. */

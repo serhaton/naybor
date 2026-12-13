@@ -39,7 +39,7 @@ Naybors: Picky Neighbors
 Take each Naybor when its number matches its neighbors. 360 cozy logic puzzles.
 ```
 
-**Tam açıklama / Full description** (2386/4000)
+**Tam açıklama / Full description** (2532/4000)
 
 ```
 One rule. Order is everything.
@@ -62,7 +62,7 @@ Each new neighbor arrives with a short card and a few gentle levels.
 From the Neighborhood to the Masters' Quarter, 40 levels in every world. Every level was checked by a solver, so there is always a way to clear the board.
 
 A PUZZLE EVERY DAY
-The Daily Puzzle is the same for everyone. Keep your streak going and share your result as a row of emoji. The game never sends notifications.
+The Daily Puzzle is the same for everyone. Keep your streak going and share your result as a row of emoji. Turn on the optional 7 PM reminder if you like.
 
 READ THE BOARD
 • A Naybor that is ready smiles and bounces.
@@ -73,7 +73,7 @@ READ THE BOARD
 
 MADE TO BE COMFORTABLE
 • No time limit, no lives, no energy bar.
-• Unlimited undo in the first 20 levels, then 3 free undos per level.
+• Unlimited undo in the 6 tutorial levels, then 3 free undos a day.
 • Hints when you are stuck, and a rescue that rewinds to the last solvable position.
 • Three stars for a clean solve and a score combo that climbs to ×5.
 • Endless mode opens after level 60.
@@ -83,7 +83,7 @@ MADE TO BE COMFORTABLE
 • Progress backed up with Play Games saved games.
 • Phones and tablets. English and Turkish.
 
-Naybors is free to play and shows ads. Videos for extra help are always your choice. One optional one-time purchase removes the banner and the ads between levels and gives you three free hints a day.
+Naybors is free to play and shows ads. Videos for extra help are always your choice. One optional one-time purchase removes the banner and the ads between levels, gives you three free hints a day and makes undo unlimited.
 ```
 
 ### tr-TR
@@ -100,7 +100,7 @@ Naybors: Kaç Komşu?
 Sayısı komşularına eşit olan Naybor'u al. 360 sevimli mantık bulmacası.
 ```
 
-**Tam açıklama / Full description** (2319/4000)
+**Tam açıklama / Full description** (2470/4000)
 
 ```
 Tek kural. Her şey sırada.
@@ -123,7 +123,7 @@ Her yeni komşu kısa bir tanışma kartı ve birkaç kolay bölümle gelir.
 Mahalle'den Ustalar Mahallesi'ne, her dünyada 40 bölüm. Bütün bölümler bir çözücüden geçirildi; tahtayı boşaltmanın her zaman bir yolu var.
 
 HER GÜN BİR BULMACA
-Günlük Bulmaca herkes için aynıdır. Serini sürdür, sonucunu emojilerle paylaş. Oyun hiç bildirim göndermez.
+Günlük Bulmaca herkes için aynıdır. Serini sürdür, sonucunu emojilerle paylaş. İstersen akşam 19:00 hatırlatmasını açabilirsin.
 
 TAHTAYI OKU
 • Hazır olan Naybor gülümser ve zıplar.
@@ -134,7 +134,7 @@ TAHTAYI OKU
 
 RAHAT OYNANSIN DİYE
 • Süre sınırı yok, can yok, enerji çubuğu yok.
-• İlk 20 bölümde sınırsız geri alma, sonrasında bölüm başına 3 ücretsiz geri alma.
+• 6 öğretici bölümde sınırsız geri alma, sonrasında her gün 3 ücretsiz geri alma.
 • Takılınca ipucu; çıkmaza girince seni çözülebilir son konuma geri götüren kurtarma.
 • Temiz çözüme üç yıldız, ×5'e kadar çıkan puan serisi.
 • 60. bölümden sonra Sonsuz mod açılır.
@@ -144,7 +144,7 @@ RAHAT OYNANSIN DİYE
 • İlerleme Play Games kayıtlı oyunlarıyla yedeklenir.
 • Telefon ve tablet. Türkçe ve İngilizce.
 
-Naybors ücretsizdir ve reklam gösterir. Yardım için izlenen videolar her zaman senin seçimindir. İsteğe bağlı tek seferlik bir satın alım banner'ı ve bölüm aralarındaki reklamları kaldırır, günde üç ücretsiz ipucu verir.
+Naybors ücretsizdir ve reklam gösterir. Yardım için izlenen videolar her zaman senin seçimindir. İsteğe bağlı tek seferlik bir satın alım banner'ı ve bölüm aralarındaki reklamları kaldırır, günde üç ücretsiz ipucu verir ve geri almayı sınırsız yapar.
 ```
 
 Play, başlıkta ve kısa açıklamada "ücretsiz", "en iyi", "1 numara" gibi iddiaları, büyük harfle yazılmış kelimeleri ve emojiyi kabul etmiyor; metinlerde yok. Açıklamada Apple'a özgü hiçbir şey (iCloud, Game Center, iPhone) geçmiyor.
@@ -163,10 +163,10 @@ Play, başlıkta ve kısa açıklamada "ücretsiz", "en iyi", "1 numara" gibi id
 Remove Ads
 ```
 
-**Ürün açıklaması (en-US)** (80/200)
+**Ürün açıklaması (en-US)** (101/200)
 
 ```
-Removes the banner and the ads between levels, and gives you 3 free hints a day.
+Removes the banner and the ads between levels, gives you 3 free hints a day and makes undo unlimited.
 ```
 
 **Ürün adı (tr-TR)** (17/55)
@@ -175,10 +175,10 @@ Removes the banner and the ads between levels, and gives you 3 free hints a day.
 Reklamları Kaldır
 ```
 
-**Ürün açıklaması (tr-TR)** (81/200)
+**Ürün açıklaması (tr-TR)** (111/200)
 
 ```
-Banner'ı ve bölüm aralarındaki reklamları kaldırır, günde 3 ücretsiz ipucu verir.
+Banner'ı ve bölüm aralarındaki reklamları kaldırır, günde 3 ücretsiz ipucu verir ve geri almayı sınırsız yapar.
 ```
 
 Testçiler Play Console → Settings → **License testing** listesine eklenmeli. Satın alma penceresinde "Test card" yazmıyorsa onaylama: test kanalında olmak satın almayı ücretsiz yapmaz.
@@ -264,11 +264,11 @@ Kaynaklar: Google'ın AdMob SDK'sı için yayımladığı liste (`developers.goo
 
 | Kategori › tür | Collected | Shared | Zorunlu mu | Kalıcı mı işleniyor | Amaçlar | Kaynak |
 |---|---|---|---|---|---|---|
-| Location › Approximate location | Yes | Yes | Required | Hayır, "ephemerally" değil | Advertising or marketing; Analytics; Fraud prevention, security and compliance | AdMob (IP adresinden) |
-| App activity › App interactions | Yes | Yes | Required | Hayır | Advertising or marketing; Analytics; Fraud prevention, security and compliance | AdMob |
+| Location › Approximate location | Yes | Yes | Required | Hayır, "ephemerally" değil | Advertising or marketing; Analytics; Fraud prevention, security and compliance | AdMob (IP adresinden), Firebase Analytics |
+| App activity › App interactions | Yes | Yes | Required | Hayır | Advertising or marketing; Analytics; Fraud prevention, security and compliance | AdMob, Firebase Analytics (oyun olayları) |
 | App info and performance › Crash logs | Yes | Yes | Required | Hayır | Analytics; Advertising or marketing | AdMob |
 | App info and performance › Diagnostics | Yes | Yes | Required | Hayır | Analytics; Advertising or marketing | AdMob |
-| Device or other IDs › Device or other IDs | Yes | Yes | Required | Hayır | Advertising or marketing; Analytics; Fraud prevention, security and compliance | AdMob (reklam kimliği, app set ID) |
+| Device or other IDs › Device or other IDs | Yes | Yes | Required | Hayır | Advertising or marketing; Analytics; Fraud prevention, security and compliance | AdMob (reklam kimliği, app set ID), Firebase Analytics (uygulama örneği kimliği) |
 | Personal info › User IDs | Yes | No | **Optional** | Hayır | App functionality | Play Games oyuncu kimliği; yalnızca oyuncu giriş yaparsa |
 | App activity › Other actions | Yes | No | **Optional** | Hayır | App functionality | Play Games: skorlar, başarımlar, kayıtlı oyun ilerlemesi; yalnızca oyuncu giriş yaparsa |
 

@@ -4,14 +4,18 @@ import { useCallback, useEffect, useState } from 'react';
 import { ScrollView, Share, View } from 'react-native';
 
 import { Naybor } from '@/components/character/Naybor';
-import { AppText, BigButton, Header, Icon, Screen, Stars } from '@/components/ui';
+import { ReminderOffer } from '@/components/game/ReminderOffer';
+import { AppText, BigButton, Header, Icon, PressableScale, Screen, Stars } from '@/components/ui';
 import { SITE_URL } from '@/config';
 import { KINDS, type Kind, type Level } from '@/engine';
+import { dailyTimeBoards } from '@/game/achievements';
 import { dailyNumber, dailyStreak, shareText } from '@/game/daily';
 import { loadDailyLevel, loadDailyTime } from '@/game/dailyLocal';
 import { useTranslation } from '@/i18n';
+import { track } from '@/services/analytics';
 import { dailyKey, untilNextDaily } from '@/services/clock';
 import { syncDailyRank, useDailyRank } from '@/services/dailyRank';
+import { gameCenter } from '@/services/gameCenter';
 import { GameScreen, formatDuration } from '@/screens/GameScreen';
 import { useProgress } from '@/store/progress';
 import { radius, s, shadow, spacing, useTheme } from '@/theme';
@@ -64,6 +68,7 @@ export function DailyScreen({ demoLevel }: { demoLevel?: Level }) {
 
   const onShare = () => {
     if (!result) return;
+    track('share', { content_type: 'daily_result' });
     Share.share({ message: shareText({ title: t('daily.share.title'), dateKey: today, result, timeMs: time?.ms, rank: todayRank, labels: { points: t('daily.share.points'), minutes: t('daily.share.min'), seconds: t('daily.share.sec') }, streak, streakLabel: t('daily.days'), url: `${SITE_URL}/get/?l=${language}` }) }).catch(() => {});
   };
 
@@ -100,10 +105,25 @@ export function DailyScreen({ demoLevel }: { demoLevel?: Level }) {
                 </AppText>
               ) : null}
               {todayRank ? (
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: s(6), backgroundColor: colors.surfaceAlt, borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: s(6) }}>
-                  <Icon name="trophy" color={colors.primary} size={20} />
-                  <AppText variant="label">{t('home.dailyRank', { n: todayRank })}</AppText>
-                </View>
+                // Dokununca oyuncunun zorluk kademesindeki günlük süre tablosu bugünün sıralamasıyla açılır.
+                <PressableScale
+                  accessibilityLabel={t('home.dailyRank', { n: todayRank })}
+                  accessibilityHint={t('daily.rankOpen')}
+                  onPress={() => {
+                    if (rank.assist) void gameCenter.showLeaderboard(dailyTimeBoards[rank.assist], true);
+                  }}
+                  testID="daily-rank"
+                  style={{ backgroundColor: colors.surfaceAlt, borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: s(6) }}
+                >
+                  {/* PressableScale içeriği kendi kutusuna sarar: satır düzeni içeride kurulur. */}
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: s(6) }}>
+                    <Icon name="trophy" color={colors.primary} size={20} />
+                    <AppText variant="label" numberOfLines={1}>
+                      {t('home.dailyRank', { n: todayRank })}
+                    </AppText>
+                    <Icon name="chevron" color={colors.muted} size={16} />
+                  </View>
+                </PressableScale>
               ) : null}
             </>
           ) : null}
@@ -136,6 +156,7 @@ export function DailyScreen({ demoLevel }: { demoLevel?: Level }) {
         ) : result ? (
           <>
             <BigButton label={t('complete.share')} icon="share" onPress={onShare} testID="daily-share" />
+            <ReminderOffer />
             <BigButton label={t('daily.again')} icon="restart" tone="secondary" compact disabled={!level} onPress={() => router.push('/daily/play')} />
             <AppText variant="caption" color={colors.muted} center>
               {t('daily.againHint')}

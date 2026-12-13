@@ -100,7 +100,18 @@ export const gameCenter = {
       if (signing) await signing;
       if (!useGameCenter.getState().signedIn && !(await gameCenter.signIn(true))) return false;
     }
-    return native.show(kind, null).catch(() => false);
+    return native.show(kind, null, null).catch(() => false);
+  },
+
+  /** Tek bir liderlik tablosunu açar; `daily` ise bugünün sıralamasıyla. Giriş yapılmadıysa önce giriş denenir. */
+  async showLeaderboard(leaderboardId: string, daily: boolean): Promise<boolean> {
+    const id = platformId(leaderboardId);
+    if (!native || !id) return false;
+    if (!useGameCenter.getState().signedIn) {
+      if (signing) await signing;
+      if (!useGameCenter.getState().signedIn && !(await gameCenter.signIn(true))) return false;
+    }
+    return native.show('leaderboard', id, daily).catch(() => false);
   },
 };
 
