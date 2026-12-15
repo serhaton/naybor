@@ -17,8 +17,8 @@ import play_api as p
 
 OPTION = 'buy'
 PRODUCTS = [
-    ('noads', '2.99', 'Remove Ads', 'Removes the banner and the ads between levels, and gives you 3 free hints a day.',
-     'Reklamları Kaldır', "Banner'ı ve bölüm aralarındaki reklamları kaldırır, günde 3 ücretsiz ipucu verir."),
+    ('noads', '2.99', 'Remove Ads', 'Removes the banner and the ads between levels, gives you 3 free hints a day and makes undo unlimited.',
+     'Reklamları Kaldır', "Banner'ı ve bölüm aralarındaki reklamları kaldırır, günde 3 ücretsiz ipucu verir ve geri almayı sınırsız yapar."),
 ]
 
 
