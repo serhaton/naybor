@@ -34,7 +34,7 @@
     },
     "android": {
       "package": "com.serhatonal.naybor",
-      "versionCode": 3,
+      "versionCode": 4,
       "adaptiveIcon": {
         "foregroundImage": "./assets/android-icon-foreground.png",
         "monochromeImage": "./assets/android-icon-monochrome.png",
