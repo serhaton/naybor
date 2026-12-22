@@ -114,6 +114,7 @@ export const en: Translations = {
   'game.hint.use': 'Use hint',
   'game.undo.title': 'No undos left today',
   'game.undo.body': 'You get 3 undos every day. Watch a short ad to get 3 more. Restarting is always free.',
+  'game.ad.loading': 'Getting your ad ready…',
   'game.ad.unavailable': 'There\'s no ad to show right now.',
   'game.ad.closed': 'The ad was closed early, so no reward this time.',
   'game.ad.offline': 'No internet connection. The ad can\'t play, so no reward this time.',

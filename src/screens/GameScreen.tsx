@@ -182,6 +182,8 @@ export function GameScreen({ mode, level, levelId = 0, dateKey = '', practice = 
   useEffect(
     () => () => {
       if (messageTimer.current) clearTimeout(messageTimer.current);
+      // Ekrandan çıkıldıysa bekleyen reklam başka bir ekranın üstüne açılmasın.
+      ads.cancelRewarded();
     },
     [],
   );
@@ -233,6 +235,7 @@ export function GameScreen({ mode, level, levelId = 0, dateKey = '', practice = 
     if (session.status === 'won') {
       if (finished.current) return;
       finished.current = true;
+      ads.cancelRewarded();
       const stars = starsOf(session, compiled);
       const score = finalScore(session.points, stars, false);
       let best = false;
@@ -393,15 +396,21 @@ export function GameScreen({ mode, level, levelId = 0, dateKey = '', practice = 
   const watch = async (placement: 'hint' | 'undo' | 'rescue' | 'double', onEarned: () => void) => {
     if (busy) return;
     setBusy(true);
+    if (!ads.canShowNow()) {
+      // Yüklenene kadar durur; sonuç gelince kalkar.
+      if (messageTimer.current) clearTimeout(messageTimer.current);
+      setMessage({ text: t('game.ad.loading'), tone: 'info' });
+    }
     const result = await ads.showRewarded();
     setBusy(false);
+    setMessage(null);
     track('ad_rewarded', { placement, result });
     if (result === 'earned' || result === 'closed') rewardedShown.current = true;
     // Ödül yalnızca reklam sonuna kadar izlenince verilir: internet ya da reklam yoksa hiçbir şey verilmez.
     if (result === 'earned') onEarned();
     else if (result === 'offline') say(t('game.ad.offline'), 'warn');
     else if (result === 'unavailable') say(t('game.ad.unavailable'));
-    else say(t('game.ad.closed'));
+    else if (result === 'closed') say(t('game.ad.closed'));
   };
 
   // --- Geri al / ipucu / baştan / kurtar ---
@@ -423,6 +432,12 @@ export function GameScreen({ mode, level, levelId = 0, dateKey = '', practice = 
     }
     doUndo();
   };
+
+  // Geri alma penceresi reklam yüklenirken kapatılırsa oyuncu vazgeçmiştir.
+  useEffect(() => {
+    if (sheet !== 'undo') return;
+    return () => ads.cancelRewarded();
+  }, [sheet]);
 
   const moreUndos = () => {
     void watch('undo', () => {
@@ -474,6 +489,7 @@ export function GameScreen({ mode, level, levelId = 0, dateKey = '', practice = 
   };
 
   const restart = () => {
+    ads.cancelRewarded();
     finished.current = false;
     startedAt.current = clock();
     // Baştan başlamak saati sıfırlamaz: süre ilk açılıştan ölçülür.

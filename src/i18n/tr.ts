@@ -112,6 +112,7 @@ export const tr = {
   'game.hint.use': 'İpucunu kullan',
   'game.undo.title': 'Bugünkü geri alma hakların bitti',
   'game.undo.body': 'Her gün 3 geri alma hakkın olur. Kısa bir reklam izleyerek 3 hak daha alabilirsin. Baştan başlamak her zaman ücretsiz.',
+  'game.ad.loading': 'Reklam hazırlanıyor…',
   'game.ad.unavailable': 'Şu an gösterecek reklam yok.',
   'game.ad.closed': 'Reklam bitmeden kapandı; ödül verilemedi.',
   'game.ad.offline': 'İnternet bağlantısı yok. Reklam izlenemediği için hak verilemiyor.',

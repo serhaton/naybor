@@ -409,7 +409,7 @@ A screen recording from a physical iPhone is attached.
 None of these: backend, accounts, chat, user content, AI services. The game plays fully offline.
 
 7. PERMISSIONS
-App Tracking Transparency; notifications only if the player turns on the Daily Puzzle reminder (offered after a Daily Puzzle or in Settings; local, no push). Neither is asked at first launch: Google's consent form (where required) and then the tracking prompt appear after the first 8 levels. If declined, the game works the same and ads are non-personalized.
+App Tracking Transparency; notifications only if the player turns on the Daily Puzzle reminder (offered after a Daily Puzzle or in Settings; local, no push). Neither is asked at first launch: Google's consent form (where required) and then the tracking prompt appear after the first 8 levels, or earlier if the player asks for a rewarded video. If declined, the game works the same and ads are non-personalized.
 Not requested: microphone, camera, location, contacts, photos, Face ID. No background modes: audio plays only in the foreground and respects the silent switch.
 
 8. ADS
@@ -417,7 +417,7 @@ Not requested: microphone, camera, location, contacts, photos, Face ID. No backg
 - Full-screen ad: only after a completed level when moving on; never before level 10; at most once every 3 completed levels and at least 120 seconds apart.
 - Rewarded video: only when the player asks (+3 undos, +3 hints, rescue, double score).
 Ad requests are limited to content rated G. "Remove Ads" removes the banner and full-screen ads.
-Note: the AdMob ad units are new and may return "no fill"; then no ad appears and video buttons are hidden. The game never waits for an ad.
+Note: the AdMob ad units are new and may return "no fill"; then no ad appears and a video button says there is no ad right now. Only a video the player asked for is waited for (up to 25 seconds once ads have started); moving between levels never waits.
 
 9. REGIONS AND CONTENT RIGHTS
 Works the same in every region. English and Turkish (other languages get English). Where the law requires it (EEA, UK, Switzerland), Google's consent form is shown before any ad request.
@@ -432,5 +432,5 @@ Yapıştırmadan önce:
 - `[DEVICES AND OS VERSIONS]` satırını gerçekten denediğin cihazlarla değiştir (örnek biçim: `Devices: iPhone 16, iOS 27.2; iPad Air (5th generation), iPadOS 27.2.1. Simulators: iPhone 17 Pro Max; iPad Pro 13-inch (M5).`). Model adlarını Ayarlar › Genel › Hakkında'dan al. Değiştirdikten sonra uzunluk yine 4000'in altında kalmalı (yer tutucunun yerine en fazla ~130 karakter sığar; örnek biçim ~120).
 - **Ekran kaydı:** temiz kurulumdan başla: açılış, öğretici bölümler, izin formu ve izleme izni penceresi, basılı tutarak inceleme, bir bölümün bitişi, harita, Ayarlar › Remove Ads ve "Restore purchases". Kayıt eklenmeyecekse 4. başlıktaki "A screen recording…" cümlesini sil. Kayıt ilerlemesi olan bir cihazda çekildiyse izleme penceresi görünmez; o zaman cümleye "(the tracking prompt is not in the recording because the device already had progress)" ekle.
 - Nottaki arayüz yazılarını ("Remove Ads", "Restore purchases", "Privacy options", "Privacy policy", "Reset progress") ve ana ekran düzenini (Play, Daily Puzzle, Album, harita, dişli) oyunun İngilizce arayüzüyle karşılaştır; biri farklıysa notu düzelt.
-- Reklam kuralı sayıları (`level 10`, `every 3`, `120 seconds`, `first 8 levels`) `src/services/ads.config.ts` ile aynı olmalı. Öğretici 1–6. bölümlerdir; reklam yazılımı yine de ilk 8 bölüm bitmeden başlamaz.
+- Reklam kuralı sayıları (`level 10`, `every 3`, `120 seconds`, `first 8 levels`) `src/services/ads.config.ts` ile aynı olmalı. Öğretici 1–6. bölümlerdir; reklam yazılımı ilk 8 bölüm bitmeden kendiliğinden başlamaz (oyuncu ödüllü video isterse o anda başlar).
 - Güncellemelerde 1. başlığın altına değişiklik listesi ve "No new permissions, SDKs, purchases or external links." cümlesi yazılır.

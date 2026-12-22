@@ -65,7 +65,7 @@ export interface AnalyticsEvents {
   help_used: { kind: string; method: string; mode: PlayMode; level: number };
   /** Ücretsiz hak bitti, reklam teklifi açıldı. `kind`: hint / undo. */
   help_offer: { kind: string; mode: PlayMode; level: number };
-  /** Ödüllü reklam sonucu. `placement`: hint / undo / rescue / double. `result`: earned / closed / unavailable / offline. */
+  /** Ödüllü reklam sonucu. `placement`: hint / undo / rescue / double. `result`: earned / closed / unavailable / offline / cancelled. */
   ad_rewarded: { placement: string; result: string };
   /** Seviyeler arası geçiş reklamı gösterildi. */
   ad_interstitial: { level: number };

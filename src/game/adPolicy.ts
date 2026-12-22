@@ -6,7 +6,6 @@
  * hemen sonra, yeni karakter tanışmasından hemen önce ya da sonra, puanlama
  * isteğiyle aynı anda.
  */
-import { TUTORIAL_LEVELS } from '@/engine';
 import { adsConfig } from '@/services/ads.config';
 
 export interface InterstitialContext {
@@ -37,12 +36,12 @@ export function shouldShowInterstitial(context: InterstitialContext): boolean {
 
 export type BannerPlace = 'game' | 'map' | 'intro' | 'card' | 'settings' | 'shop' | 'home' | 'album';
 
-/** Banner yalnızca oyun ekranında ve dünya haritasında; öğretici seviyelerde yok. */
+/** Banner yalnızca oyun ekranında ve dünya haritasında; ilk 8 seviyede yok (video istenince SDK erken başlasa da). */
 export function shouldShowBanner(options: { place: BannerPlace; noAds: boolean; levelNumber?: number; adsStarted: boolean }): boolean {
   if (options.noAds || !options.adsStarted) return false;
   if (options.place === 'map') return true;
   if (options.place !== 'game') return false;
-  return options.levelNumber === undefined || options.levelNumber > TUTORIAL_LEVELS;
+  return options.levelNumber === undefined || options.levelNumber > adsConfig.startAfterLevels;
 }
 
 /** İzin soruları ve reklam SDK'sı bu kadar seviye bitirildikten sonra başlar (intro ve öğreticide soru sorulmaz). */

@@ -34,7 +34,7 @@ type Gma = typeof import('react-native-google-mobile-ads');
 type Rewarded = ReturnType<Gma['RewardedAd']['createForAdRequest']>;
 type Interstitial = ReturnType<Gma['InterstitialAd']['createForAdRequest']>;
 
-export type RewardedResult = 'earned' | 'closed' | 'unavailable' | 'offline';
+export type RewardedResult = 'earned' | 'closed' | 'unavailable' | 'offline' | 'cancelled';
 
 /**
  * İnternet var mı? Reklam önceden yüklenmiş olsa bile bağlantı yoksa ödüllü
@@ -54,6 +54,11 @@ async function online(): Promise<boolean> {
 const FAKE_AD_MS = 900;
 /** Yükleme başarısız olursa yeniden denemeden önce beklenen süre (ms). */
 const RETRY_MS = 30_000;
+/** Oyuncu video isteyince SDK'nın (rıza formu dahil) ve reklamın hazırlanması için beklenen en uzun süreler (ms). */
+const START_WAIT_MS = 30_000;
+const LOAD_WAIT_MS = 25_000;
+/** Google yüklenen reklamı 1 saat geçerli sayar; biraz önce yenilenir. */
+const REWARDED_MAX_AGE_MS = 55 * 60_000;
 
 interface AdsState {
   /** SDK başlatıldı: banner çizilebilir. */
@@ -69,6 +74,11 @@ let gma: Gma | null = null;
 let fake = false;
 let warming: Promise<void> | null = null;
 let rewarded: Rewarded | null = null;
+let rewardedLoadedAt = 0;
+let rewardedLoading: Promise<boolean> | null = null;
+let rewardedRetry: ReturnType<typeof setTimeout> | null = null;
+/** Oyuncu reklamın yüklenmesini beklerken vazgeçerse çağrılır. */
+let cancelWait: (() => void) | null = null;
 let interstitial: Interstitial | null = null;
 let interstitialReady = false;
 /** Sayaçlar (oturum boyunca). */
@@ -83,18 +93,72 @@ let lastFullscreenAt = 0;
 const testAds = __DEV__ || process.env.EXPO_PUBLIC_TEST_ADS === '1';
 const units = () => (testAds ? adsConfig.testUnits : adsConfig.units);
 
-function loadRewarded(): void {
-  if (!gma || !units().rewarded) return;
+/** Hazır ve süresi geçmemiş ödüllü reklam (yoksa null). */
+function freshRewarded(): Rewarded | null {
+  if (rewarded && Date.now() - rewardedLoadedAt > REWARDED_MAX_AGE_MS) {
+    rewarded = null;
+    useAds.setState({ rewardedReady: false });
+  }
+  return rewarded;
+}
+
+/**
+ * Ödüllü reklamı yükler; hazır olunca true döner. Aynı anda tek yükleme yapılır,
+ * başarısız olursa RETRY_MS sonra kendiliğinden yeniden denenir.
+ */
+function loadRewarded(): Promise<boolean> {
+  if (freshRewarded()) return Promise.resolve(true);
+  if (rewardedLoading) return rewardedLoading;
+  if (!gma || !units().rewarded) return Promise.resolve(false);
+  if (rewardedRetry) clearTimeout(rewardedRetry);
+  rewardedRetry = null;
   const { RewardedAd, RewardedAdEventType, AdEventType } = gma;
   const ad = RewardedAd.createForAdRequest(units().rewarded);
-  ad.addAdEventListener(RewardedAdEventType.LOADED, () => {
-    rewarded = ad;
-    useAds.setState({ rewardedReady: true });
+  rewardedLoading = new Promise<boolean>((resolve) => {
+    let settled = false;
+    const settle = (loaded: boolean) => {
+      if (settled) return;
+      settled = true;
+      rewardedLoading = null;
+      if (loaded) {
+        rewarded = ad;
+        rewardedLoadedAt = Date.now();
+        useAds.setState({ rewardedReady: true });
+      } else {
+        rewardedRetry = setTimeout(() => void loadRewarded(), RETRY_MS);
+      }
+      resolve(loaded);
+    };
+    ad.addAdEventListener(RewardedAdEventType.LOADED, () => settle(true));
+    ad.addAdEventListener(AdEventType.ERROR, () => settle(false));
+    ad.load();
   });
-  ad.addAdEventListener(AdEventType.ERROR, () => {
-    if (rewarded === ad || rewarded === null) setTimeout(loadRewarded, RETRY_MS);
+  return rewardedLoading;
+}
+
+function fakeRewarded(): Promise<RewardedResult> {
+  lastFullscreenAt = Date.now();
+  return new Promise((resolve) => setTimeout(() => resolve('earned'), FAKE_AD_MS));
+}
+
+/** İş `ms` içinde bitmezse beklemeyi bırakır (iş arkada sürer). */
+function within(work: Promise<unknown>, ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    const timer = setTimeout(resolve, ms);
+    const end = () => {
+      clearTimeout(timer);
+      resolve();
+    };
+    work.then(end, end);
   });
-  ad.load();
+}
+
+/** SDK'yı bir kez başlatır; başlatılamadıysa sonraki çağrı yeniden dener. */
+function start(): Promise<void> {
+  warming ??= prepare().then((ok) => {
+    if (!ok) warming = null;
+  });
+  return warming;
 }
 
 function loadInterstitial(): void {
@@ -111,13 +175,13 @@ function loadInterstitial(): void {
   ad.load();
 }
 
-async function prepare(): Promise<void> {
+async function prepare(): Promise<boolean> {
   // Yerel modül bu derlemede var mı? Yoksa kütüphaneyi yüklemeye çalışmak bile
   // hata ekranı açar: önce yoklanır.
   if (!TurboModuleRegistry.get('RNGoogleMobileAdsModule')) {
     fake = __DEV__;
     useAds.setState({ rewardedReady: fake });
-    return;
+    return true;
   }
   let lib: Gma;
   try {
@@ -142,12 +206,13 @@ async function prepare(): Promise<void> {
     await lib.default().initialize();
   } catch {
     // SDK başlatılamadı: reklam yok.
-    return;
+    return false;
   }
   gma = lib;
   useAds.setState({ started: true });
-  loadRewarded();
+  void loadRewarded();
   loadInterstitial();
+  return true;
 }
 
 export const ads = {
@@ -156,8 +221,8 @@ export const ads = {
    * reklamları yükler. Bir kez çalışır; tekrar çağırmak zararsızdır.
    */
   maybeStart(completedLevels: number): void {
-    if (SCREENSHOT_MODE || DEV_NO_ADS || warming || !shouldStartAds(completedLevels)) return;
-    warming = prepare();
+    if (SCREENSHOT_MODE || DEV_NO_ADS || !shouldStartAds(completedLevels)) return;
+    void start();
   },
 
   /**
@@ -166,17 +231,31 @@ export const ads = {
    *  - 'closed': oyuncu erken kapattı, ödül yok.
    *  - 'unavailable': gösterilecek reklam yok (çağıran dürüstçe söyler; ödül yok).
    *  - 'offline': internet yok; reklam açılmaz, ödül yok.
+   *  - 'cancelled': reklam yüklenirken oyuncu vazgeçti (cancelRewarded).
+   * Reklam hazır değilse hemen pes etmez: SDK henüz başlamadıysa başlatır (oyuncu
+   * 8. seviyeden önce de video isteyebilir) ve reklamın yüklenmesini bekler.
    * Asla hata fırlatmaz.
    */
   async showRewarded(): Promise<RewardedResult> {
     if (!(await online())) return 'offline';
     // Reklamsız sınama kipinde de ödül akışı gerçek gibi işler (yoksa hep "reklam yok" mesajı görünür).
-    if (fake || DEV_NO_ADS) {
-      lastFullscreenAt = Date.now();
-      return new Promise((resolve) => setTimeout(() => resolve('earned'), FAKE_AD_MS));
+    if (fake || DEV_NO_ADS) return fakeRewarded();
+    if (!freshRewarded()) {
+      let cancelled = false;
+      const cancel = new Promise<void>((resolve) => {
+        cancelWait = () => {
+          cancelled = true;
+          resolve();
+        };
+      });
+      await Promise.race([cancel, within(start(), START_WAIT_MS)]);
+      if (!cancelled) await Promise.race([cancel, within(loadRewarded(), LOAD_WAIT_MS)]);
+      cancelWait = null;
+      if (cancelled) return 'cancelled';
     }
-    const ad = rewarded;
-    if (!gma || !ad) return Promise.resolve('unavailable');
+    if (fake) return fakeRewarded();
+    const ad = freshRewarded();
+    if (!gma || !ad) return 'unavailable';
     const { RewardedAdEventType, AdEventType } = gma;
     rewarded = null;
     useAds.setState({ rewardedReady: false });
@@ -190,7 +269,7 @@ export const ads = {
         lastFullscreenAt = Date.now();
         music.hold(false);
         resolve(result);
-        loadRewarded();
+        void loadRewarded();
       };
       // Reklamın kendi sesi var: süresince fon müziği susar.
       music.hold(true);
@@ -201,6 +280,16 @@ export const ads = {
       ad.addAdEventListener(AdEventType.ERROR, () => done('unavailable'));
       ad.show().catch(() => done('unavailable'));
     });
+  },
+
+  /** Ödüllü video hemen açılabilir mi (değilse showRewarded yüklenmesini bekler)? */
+  canShowNow(): boolean {
+    return fake || DEV_NO_ADS || freshRewarded() !== null;
+  },
+
+  /** Ödüllü reklamın yüklenmesi bekleniyorsa bırakır; reklam açıldıysa etkisizdir. */
+  cancelRewarded(): void {
+    cancelWait?.();
   },
 
   /**
