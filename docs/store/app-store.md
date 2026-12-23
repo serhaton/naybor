@@ -395,7 +395,7 @@ Levels 1-6 are the tutorial; new character types arrive at levels 7, 21, 31, 41,
 Daily Puzzle: the same board for everyone, changing at 21:00 UTC. A stopwatch runs (no time limit); the first solve's time is ranked on that day's Game Center leaderboard if signed in. Replays are practice and change nothing.
 Purchase: Settings > "Remove Ads" (one non-consumable, com.serhatonal.naybor.noads). "Restore purchases" is on the purchase screen and in Settings.
 Settings also has: sound, music, haptics, daily reminder, difficulty (Easy / Normal / Master visual aids), early warning, language, Privacy options (where consent applies), Privacy policy, Reset progress.
-A screen recording from a physical iPhone, including the tracking prompt, is attached.
+Attached: a fresh install on a physical iPhone. iCloud restored that player's progress (level 28), so the prompt shows over the intro; new players see it right after the intro.
 
 5. TESTED ON
 [DEVICES AND OS VERSIONS]
@@ -409,7 +409,7 @@ A screen recording from a physical iPhone, including the tracking prompt, is att
 None of these: backend, accounts, chat, user content, AI services. The game plays fully offline.
 
 7. PERMISSIONS
-App Tracking Transparency; notifications only if the player turns on the Daily Puzzle reminder (local, no push). To see the tracking prompt: fresh install, finish or Skip the intro; it appears on the Home screen (after Google's consent form where required), before analytics or ads collect anything. If declined, the game works the same and ads are non-personalized.
+App Tracking Transparency; notifications only if the player turns on the Daily Puzzle reminder (local). To see the tracking prompt: fresh install, finish or Skip the intro; it appears on the Home screen (after Google's consent form where required), before analytics or ads collect anything. If declined, the game works the same and ads are non-personalized.
 Not requested: microphone, camera, location, contacts, photos, Face ID. No background modes: audio plays only in the foreground and respects the silent switch.
 
 8. ADS
