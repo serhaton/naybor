@@ -240,7 +240,7 @@ keytool -list -v -keystore ~/.android-keys/naybor-upload.jks -alias naybor-uploa
 
 ## 4. Gerçek cihaz denemeleri (Release derlemesiyle, iki platformda)
 
-- [ ] **Temiz kurulum akışı:** giriş → bölüm 1–8 (reklam yok, banner yok) → 8. bölümden sonra izin formu (yalnızca gereken bölgede) → iOS izleme penceresi → reklam SDK'sı. İlk açılışta hiçbir izin penceresi yok. (A-14, D-9)
+- [ ] **Temiz kurulum akışı:** giriş → ana ekranda izin formu (yalnızca gereken bölgede) → iOS izleme penceresi → bölüm 1–8 (reklam yok, banner yok) → reklam SDK'sı. Android'de izin formu 8. bölümden sonra. (A-14, D-9)
 - [ ] **Reklam yokken:** uçak modunda bölüm bitir, ipucu ve geri alma düğmelerine bak, bölüm geç. Tepkisiz düğme, bekleyen geçiş, boş kutu yok. Hak bitmişken ödüllü video iste: "İnternet bağlantısı yok" mesajı çıkar, hiçbir hak verilmez. (A-6)
 - [ ] **Reklam varken** (test birimleriyle): banner oyun ekranında ve haritada; giriş, bölüm 1–8, karakter kartı, Ayarlar ve satın alma ekranında yok. Tam ekran reklam 10. bölümden önce yok; en sık 3 bölümde bir ve en az 120 sn arayla; yalnızca biten bölümden sonra. Baştan başlatma reklam göstermiyor. (D-8, D-10)
 - [ ] **Ödüllü videolar:** +3 geri alma, +3 ipucu, kurtarma, çift puan, ikinci günlük deneme; yarıda kapatınca ödül yok. (D-13)

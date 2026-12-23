@@ -127,7 +127,7 @@
 - **Sorun:** İzleme izni ilk açılışta ya da başka bir kartın üstünde çıkınca hem kullanıcı reddediyor hem inceleyen bağlamı göremiyor. Pengolo'da ana ekrandaki istemler üst üste biniyordu.
 - **Sebep:** İstemler sıraya konmamıştı.
 - **Çözüm:** Pengolo: izin formu ve izleme izni 3. bölümden sonra, günlük hediye kartının üstünde değil; ana ekran istemleri sıraya kondu (hediye → Game Center → reklam izni).
-- **Naybors'ta uygulama:** Sıra kesin: **UMP formu (gereken bölgede) → ATT penceresi → reklam SDK'sının başlatılması**. Hiçbiri ilk açılışta değil; öğretici bölümler (1–8) bittikten sonra. Karakter tanışma kartı, bölüm sonu kartı ya da Game Center girişi ekrandayken açılmaz. `react-native-google-mobile-ads` eklentisinde `delayAppMeasurementInit: true`. İnceleme notunun 7. başlığı zamanı söylüyor.
+- **Naybors'ta uygulama:** Sıra kesin: **UMP formu (gereken bölgede) → ATT penceresi → reklam SDK'sının başlatılması**. iOS'ta izinler intro biter bitmez ana ekranda sorulur; reklam SDK'sı 8. bölümden sonra başlar. **22 Aralık 2026 reddi (Guideline 2.1, derleme 4):** pencere 8. bölümden sonra çıktığı için inceleyen bulamadı; not zamanı söylese de yetmedi. İzleme sorusu yanıtlanmadan Firebase Analytics de veri toplamaz (`firebase.json` → `analytics_auto_collection_enabled: false`). Karakter tanışma kartı, bölüm sonu kartı ya da Game Center girişi ekrandayken açılmaz. `react-native-google-mobile-ads` eklentisinde `delayAppMeasurementInit: true`. İnceleme notunun 7. başlığı zamanı söylüyor.
 
 ### A-15. App Privacy beyanı gerçeği yansıtmalı
 
@@ -468,7 +468,7 @@
 - **Sorun:** İzin alınmadan reklam isteği yapılması hem yasal hem mağaza sorunu.
 - **Sebep:** SDK erken başlatılıyor.
 - **Çözüm:** Pengolo: izin formu ve izleme izni tamamlanmadan reklam yüklenmez; Ayarlar'da tercihleri yeniden açan satır var.
-- **Naybors'ta uygulama:** `AdsConsent.requestInfoUpdate()` → gerekiyorsa `AdsConsent.showForm()` → iOS'ta `requestTrackingPermissionsAsync()` → `mobileAds().initialize()`. Ayarlar → "Gizlilik seçenekleri" `AdsConsent.showPrivacyOptionsForm()` çağırır ve yalnızca `privacyOptionsRequirementStatus === REQUIRED` iken görünür. AdMob panelinde "Privacy & messaging" altında Avrupa düzenlemeleri mesajı **oluşturulup yayınlanmalı**; yoksa form hiç çıkmaz. Deneme: AdMob'da test cihazı + "debug geography: EEA".
+- **Naybors'ta uygulama:** `src/services/adConsent.ts`: `AdsConsent.requestInfoUpdate()` → `AdsConsent.loadAndShowConsentFormIfRequired()` → iOS'ta `requestTrackingPermissionsAsync()` → `mobileAds().initialize()`. Ayarlar → "Gizlilik seçenekleri" `AdsConsent.showPrivacyOptionsForm()` çağırır ve yalnızca `privacyOptionsRequirementStatus === REQUIRED` iken görünür. AdMob panelinde "Privacy & messaging" altında Avrupa düzenlemeleri mesajı **oluşturulup yayınlanmalı**; yoksa form hiç çıkmaz. Deneme: AdMob'da test cihazı + "debug geography: EEA".
 
 ### D-10. Banner oyun düğmelerine yanaşmamalı
 
@@ -869,7 +869,7 @@ Gönderimden önce her satır "tamam" olmalı. Ayrıntılı adımlar ve komutlar
 | 9 | Ayarlar'da Gizlilik politikası ve Gizlilik seçenekleri çalışıyor | Yayın derlemesi | A-10, D-9 |
 | 10 | Geliştirici rotaları ve "yakında" ekranları yok | `grep` + derin bağlantı | A-11, A-12 |
 | 11 | Reklam içerik sınırı G (kod + AdMob paneli) | Kod, panel | A-13 |
-| 12 | UMP → ATT → SDK; ilk açılışta değil, 8. bölümden sonra | Temiz kurulum | A-14, D-9 |
+| 12 | UMP → ATT → SDK; iOS'ta izinler intro bitince, SDK 8. bölümden sonra | Temiz kurulum | A-14, D-9 |
 | 13 | App Privacy yanıtları girildi ve **Publish** edildi | Panel | A-15 |
 | 14 | Ekran kaydı not ile tutarlı | İzle | A-17 |
 | 15 | Nottaki arayüz yazıları ve reklam sayıları güncel | Karşılaştır | A-18, D-8 |

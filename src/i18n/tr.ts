@@ -180,7 +180,7 @@ export const tr = {
   'tip.4': 'Somurtan Naybor kalabalıkta: önce komşularından biri gitmeli.',
   'tip.5': 'Bir Naybor\'a basılı tut: kimi saydığını kırmızı çizgilerle görürsün.',
   'tip.6': 'Yanlış mı oldu? Geri al her zaman yanında. Baştan başlamak da serbest.',
-  'tip.7': 'Geri alınan ya da baştan başlanan her hamle boşa gider. Ne kadar az boşa hamle, o kadar yıldız!',
+  'tip.7': 'Geri alınan her hamle boşa gider. Ne kadar az boşa hamle, o kadar yıldız! Baştan başlarsan 3 yıldız yine senin olabilir.',
   'tip.8': 'Artık hazırsın. Sırada yeni bir komşu var…',
   'tip.kiki': 'Kiki yanındakilere bakmaz; yalnızca çaprazlarını sayar. Basılı tutup gör!',
   'tip.trap': 'Dikkat: hazır görünen her Naybor doğru hamle değil. Birinin saydığı komşuyu erken alırsan o küser.',

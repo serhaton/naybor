@@ -5,6 +5,9 @@
  *
  * Geliştirme derlemesinde (Metro ile çalışırken) ve ekran görüntüsü kipinde
  * toplama kapalıdır: deneme oturumları gerçek oyuncu verisine karışmasın.
+ *
+ * iOS'ta izleme sorusu yanıtlanana dek hiçbir şey toplanmaz: kendiliğinden
+ * toplama firebase.json'da kapalıdır, olaylar yanıtı bekler ve sonra gönderilir.
  */
 import { getAnalytics, logEvent, logScreenView, setAnalyticsCollectionEnabled, setUserProperties } from '@react-native-firebase/analytics';
 
@@ -15,6 +18,7 @@ import { useStore } from '@/services/store';
 import { useProgress } from '@/store/progress';
 import { useSettings } from '@/store/settings';
 
+import { trackingAnswered } from './adConsent';
 import { setAnalyticsBackend, setUserProps, type AnalyticsUserProps } from './analytics';
 
 let started = false;
@@ -25,12 +29,15 @@ export function startAnalytics(): void {
   try {
     const analytics = getAnalytics();
     const enabled = !__DEV__ && !SCREENSHOT_MODE;
-    void setAnalyticsCollectionEnabled(analytics, enabled).catch(() => undefined);
-    if (!enabled) return;
+    if (!enabled) {
+      void setAnalyticsCollectionEnabled(analytics, false).catch(() => undefined);
+      return;
+    }
+    const ready = trackingAnswered().then(() => setAnalyticsCollectionEnabled(analytics, true));
     setAnalyticsBackend({
-      log: (event, params) => logEvent(analytics, event, params),
-      setUserProps: (props) => setUserProperties(analytics, props),
-      screen: (name) => logScreenView(analytics, { screen_name: name, screen_class: name }),
+      log: (event, params) => ready.then(() => logEvent(analytics, event, params)),
+      setUserProps: (props) => ready.then(() => setUserProperties(analytics, props)),
+      screen: (name) => ready.then(() => logScreenView(analytics, { screen_name: name, screen_class: name })),
     });
     watchUserProps();
   } catch {

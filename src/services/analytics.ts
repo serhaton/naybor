@@ -39,7 +39,7 @@ export interface AnalyticsEvents {
   level_complete: Board & {
     stars: number;
     score: number;
-    /** Yapılan bütün çıkarma hamleleri (geri alınanlar ve önceki denemeler dahil). */
+    /** Yapılan bütün çıkarma hamleleri (bu deneme, geri alınanlar dahil). */
     moves: number;
     /** Kusursuz çözümün hamle sayısı (tahtadaki karakter sayısı). */
     par: number;

@@ -23,7 +23,7 @@ export interface Session {
   maxCombo: number;
   lastMoveAt: number | null;
   undosUsed: number;
-  /** Yapılan bütün çıkarma hamleleri: geri alınanlar ve önceki denemeler dahil (yıldız hesabı). */
+  /** Yapılan bütün çıkarma hamleleri: geri alınanlar dahil, bu deneme (yıldız hesabı). */
   moves: number;
   /** Kalan geri alma hakkı; sınırsızsa Infinity. */
   undosLeft: number;
@@ -45,8 +45,8 @@ export interface SessionRules {
   freeUndos: number;
 }
 
-/** `movesBefore`: baştan başlatılan önceki denemelerde yapılan hamleler (yıldız hesabında boşa gider). */
-export function startSession(c: Compiled, rules: SessionRules, movesBefore = 0): Session {
+/** Yeni deneme: baştan başlatınca da her şey sıfırlanır, 3 yıldız yeniden alınabilir. */
+export function startSession(c: Compiled, rules: SessionRules): Session {
   return {
     present: c.full,
     history: [],
@@ -55,7 +55,7 @@ export function startSession(c: Compiled, rules: SessionRules, movesBefore = 0):
     maxCombo: 0,
     lastMoveAt: null,
     undosUsed: 0,
-    moves: movesBefore,
+    moves: 0,
     undosLeft: rules.unlimitedUndo ? Infinity : rules.freeUndos,
     hintsUsed: 0,
     rescues: 0,

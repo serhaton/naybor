@@ -35,7 +35,7 @@ export const STARS = { three: 0.9, two: 0.7 } as const;
 export interface Assist {
   /** Tahtadaki karakter sayısı (temizlemek için gereken hamle). */
   total: number;
-  /** Boşa giden hamleler: geri alınanlar ve baştan başlatılan denemelerdekiler. */
+  /** Bu denemede boşa giden (geri alınan) hamleler. */
   wasted: number;
   hints: number;
   /** Kurtar kullanıldı mı? İpucu gibi sayılır. */

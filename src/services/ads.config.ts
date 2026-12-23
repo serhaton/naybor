@@ -48,7 +48,7 @@ const platform = Platform.OS === 'android' ? 'android' : 'ios';
 export const adsConfig = {
   units: UNITS[platform],
   testUnits: TEST_UNITS[platform],
-  /** Rıza formu, izleme izni ve SDK bu kadar seviye bitince başlar (öğretici seviyeler: 8). */
+  /** Reklam SDK'sı bu kadar seviye bitince başlar (Android'de rıza formu da o zaman; iOS'ta izinler intro sonunda sorulur). */
   startAfterLevels: 8,
   interstitial: {
     /** Bu seviyeden önce hiç gösterilmez. */

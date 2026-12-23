@@ -79,13 +79,14 @@ export function HomeScreen() {
   const rank = useDailyRank();
   const todayRank = dailyDone && rank.dateKey === today ? rank.rank : null;
 
-  // Öğretici bittiyse reklam izinleri ve SDK burada (sakin bir anda) başlar.
+  // iOS izin soruları intro biter bitmez burada sorulur; reklam SDK'sı öğretici bittiyse başlar.
   useFocusEffect(
     useCallback(() => {
+      if (introSeen) ads.askPermissions();
       ads.maybeStart(done);
       // Günün sırası: başkaları da oynadıkça değişir, ana ekrana her dönüşte tazelenir.
       void syncDailyRank();
-    }, [done]),
+    }, [done, introSeen]),
   );
 
   if (!introSeen && !SCREENSHOT_MODE) return <Redirect href="/intro" />;

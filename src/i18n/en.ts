@@ -182,7 +182,7 @@ export const en: Translations = {
   'tip.4': 'A frowning Naybor is crowded: one of its neighbors must leave first.',
   'tip.5': 'Press and hold a Naybor to see who it counts, drawn in red.',
   'tip.6': 'Made a mistake? Undo is always there. Restarting is free too.',
-  'tip.7': 'Every move you undo or restart is wasted. Fewer wasted moves, more stars!',
+  'tip.7': 'Every move you undo is wasted. Fewer wasted moves, more stars! Restart for a fresh try at 3.',
   'tip.8': 'You\'re ready. A new neighbor is on the way…',
   'tip.kiki': 'Kiki ignores next door; it counts only its diagonals. Press and hold to see!',
   'tip.trap': 'Careful: not every ready Naybor is the right move. Take a neighbor someone still counts and they\'ll sulk.',

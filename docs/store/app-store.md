@@ -375,13 +375,13 @@ After purchase the screen shows the product as owned. No account is needed.
 | Contact phone | Kendi numaran |
 | Attachment | Gerçek iPhone'da çekilmiş ekran kaydı (aşağıya bak) |
 
-**Notes** (3894/4000; rehberdeki dokuz başlık sırasıyla)
+**Notes** (3875/4000; rehberdeki dokuz başlık sırasıyla)
 
 ```
 Naybors is a logic puzzle game. No account, login or server of our own; nothing to set up for review.
 
 1. WHAT CHANGED
-Since 1.0.0: optional Daily Puzzle reminder (local, 7 PM, off by default); daily hint and undo refills, +3 per video; unlimited undo with Remove Ads; Firebase Analytics.
+First release (1.0.0). Since build 4: the tracking prompt appears right after the intro (before: after level 8); optional Daily Puzzle reminder; daily hint and undo refills; Firebase Analytics.
 
 2. WHAT THE APP IS
 A casual single-player puzzle for a general audience. Not directed at children under 13; not in the Kids category. 360 levels in 9 worlds, a Daily Puzzle and an Endless mode.
@@ -395,7 +395,7 @@ Levels 1-6 are the tutorial; new character types arrive at levels 7, 21, 31, 41,
 Daily Puzzle: the same board for everyone, changing at 21:00 UTC. A stopwatch runs (no time limit); the first solve's time is ranked on that day's Game Center leaderboard if signed in. Replays are practice and change nothing.
 Purchase: Settings > "Remove Ads" (one non-consumable, com.serhatonal.naybor.noads). "Restore purchases" is on the purchase screen and in Settings.
 Settings also has: sound, music, haptics, daily reminder, difficulty (Easy / Normal / Master visual aids), early warning, language, Privacy options (where consent applies), Privacy policy, Reset progress.
-A screen recording from a physical iPhone is attached.
+A screen recording from a physical iPhone, including the tracking prompt, is attached.
 
 5. TESTED ON
 [DEVICES AND OS VERSIONS]
@@ -409,7 +409,7 @@ A screen recording from a physical iPhone is attached.
 None of these: backend, accounts, chat, user content, AI services. The game plays fully offline.
 
 7. PERMISSIONS
-App Tracking Transparency; notifications only if the player turns on the Daily Puzzle reminder (offered after a Daily Puzzle or in Settings; local, no push). Neither is asked at first launch: Google's consent form (where required) and then the tracking prompt appear after the first 8 levels, or earlier if the player asks for a rewarded video. If declined, the game works the same and ads are non-personalized.
+App Tracking Transparency; notifications only if the player turns on the Daily Puzzle reminder (local, no push). To see the tracking prompt: fresh install, finish or Skip the intro; it appears on the Home screen (after Google's consent form where required), before analytics or ads collect anything. If declined, the game works the same and ads are non-personalized.
 Not requested: microphone, camera, location, contacts, photos, Face ID. No background modes: audio plays only in the foreground and respects the silent switch.
 
 8. ADS
@@ -417,20 +417,18 @@ Not requested: microphone, camera, location, contacts, photos, Face ID. No backg
 - Full-screen ad: only after a completed level when moving on; never before level 10; at most once every 3 completed levels and at least 120 seconds apart.
 - Rewarded video: only when the player asks (+3 undos, +3 hints, rescue, double score).
 Ad requests are limited to content rated G. "Remove Ads" removes the banner and full-screen ads.
-Note: the AdMob ad units are new and may return "no fill"; then no ad appears and a video button says there is no ad right now. Only a video the player asked for is waited for (up to 25 seconds once ads have started); moving between levels never waits.
+Note: the AdMob ad units are new and may return "no fill"; then no ad appears and a video button says there is no ad right now.
 
 9. REGIONS AND CONTENT RIGHTS
 Works the same in every region. English and Turkish (other languages get English). Where the law requires it (EEA, UK, Switzerland), Google's consent form is shown before any ad request.
 All characters, levels, art and sounds are original and made for this game. No licensed or third-party content. The only ways out of the app are "Privacy policy" in Settings (opens Safari) and ads.
-
-The Home Screen name is "Naybors", the first word of the store name.
 ```
 
 Yapıştırmadan önce:
 
-- **1. WHAT CHANGED** bu değişikliklerin 1.0.0 onaylandıktan sonraki ilk güncellemeyle gideceğini varsayar (1.0.0 incelemede, henüz yayında değil). 1.0.0 reddedilir ve bu değişikliklerle yeniden gönderilirse satırı `First release (1.0.0).` yap; ilk sürümde "What's New" alanı da kullanılmaz.
+- **1. WHAT CHANGED** 1.0.0'ın 5. derlemesi içindir (4. derleme 22 Aralık 2026'da Guideline 2.1 ile reddedildi). İlk sürümde "What's New" alanı kullanılmaz.
 - `[DEVICES AND OS VERSIONS]` satırını gerçekten denediğin cihazlarla değiştir (örnek biçim: `Devices: iPhone 16, iOS 27.2; iPad Air (5th generation), iPadOS 27.2.1. Simulators: iPhone 17 Pro Max; iPad Pro 13-inch (M5).`). Model adlarını Ayarlar › Genel › Hakkında'dan al. Değiştirdikten sonra uzunluk yine 4000'in altında kalmalı (yer tutucunun yerine en fazla ~130 karakter sığar; örnek biçim ~120).
 - **Ekran kaydı:** temiz kurulumdan başla: açılış, öğretici bölümler, izin formu ve izleme izni penceresi, basılı tutarak inceleme, bir bölümün bitişi, harita, Ayarlar › Remove Ads ve "Restore purchases". Kayıt eklenmeyecekse 4. başlıktaki "A screen recording…" cümlesini sil. Kayıt ilerlemesi olan bir cihazda çekildiyse izleme penceresi görünmez; o zaman cümleye "(the tracking prompt is not in the recording because the device already had progress)" ekle.
 - Nottaki arayüz yazılarını ("Remove Ads", "Restore purchases", "Privacy options", "Privacy policy", "Reset progress") ve ana ekran düzenini (Play, Daily Puzzle, Album, harita, dişli) oyunun İngilizce arayüzüyle karşılaştır; biri farklıysa notu düzelt.
-- Reklam kuralı sayıları (`level 10`, `every 3`, `120 seconds`, `first 8 levels`) `src/services/ads.config.ts` ile aynı olmalı. Öğretici 1–6. bölümlerdir; reklam yazılımı ilk 8 bölüm bitmeden kendiliğinden başlamaz (oyuncu ödüllü video isterse o anda başlar).
+- Reklam kuralı sayıları (`level 10`, `every 3`, `120 seconds`, `first 8 levels`) `src/services/ads.config.ts` ile aynı olmalı. Öğretici 1–6. bölümlerdir; reklam yazılımı ilk 8 bölüm bitmeden kendiliğinden başlamaz (oyuncu ödüllü video isterse o anda başlar). İzin soruları iOS'ta bundan bağımsızdır: intro bitince ana ekranda çıkar.
 - Güncellemelerde 1. başlığın altına değişiklik listesi ve "No new permissions, SDKs, purchases or external links." cümlesi yazılır.

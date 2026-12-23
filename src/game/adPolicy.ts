@@ -44,7 +44,7 @@ export function shouldShowBanner(options: { place: BannerPlace; noAds: boolean; 
   return options.levelNumber === undefined || options.levelNumber > adsConfig.startAfterLevels;
 }
 
-/** İzin soruları ve reklam SDK'sı bu kadar seviye bitirildikten sonra başlar (intro ve öğreticide soru sorulmaz). */
+/** Reklam SDK'sı bu kadar seviye bitirildikten sonra başlar. */
 export function shouldStartAds(completedLevels: number): boolean {
   return completedLevels >= adsConfig.startAfterLevels;
 }

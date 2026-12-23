@@ -31,7 +31,7 @@ jest.mock('react-native-google-mobile-ads', () => {
   return {
     __esModule: true,
     default: () => ({ setRequestConfiguration: () => Promise.resolve(), initialize: mockInitialize }),
-    AdsConsent: { gatherConsent: () => Promise.resolve({}) },
+    AdsConsent: { requestInfoUpdate: () => Promise.resolve({}), loadAndShowConsentFormIfRequired: () => Promise.resolve({}) },
     AdsConsentPrivacyOptionsRequirementStatus: { REQUIRED: 'REQUIRED' },
     MaxAdContentRating: { G: 'G' },
     AdEventType: { LOADED: 'loaded', ERROR: 'error', CLOSED: 'closed' },

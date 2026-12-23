@@ -2,14 +2,16 @@
  * Reklam servisi (AdMob). Ekranlar reklam kütüphanesini doğrudan çağırmaz;
  * yalnızca buradaki `ads` nesnesini ve <AdBanner> bileşenini kullanır.
  *
- *   ads.maybeStart(completed)       // öğretici bitince: izinler + SDK + ilk yükleme (bir kez)
+ *   ads.askPermissions()            // iOS: intro bitince izin soruları (SDK başlamaz)
+ *   ads.maybeStart(completed)       // öğretici bitince: SDK + ilk yükleme (bir kez)
  *   await ads.showRewarded()        // 'earned' | 'closed' | 'unavailable'
  *   await ads.afterLevel(context)   // kural tutuyorsa geçiş reklamı
  *
  * Sıra: önce Google'ın rıza formu (UMP; yalnızca gereken bölgelerde çıkar),
- * sonra iOS izleme izni (ATT), en son SDK başlatılır. İzin verilmese de reklam
- * gösterilir; yalnızca kişiselleştirilmez. Intro ve öğretici sırasında hiçbir
- * soru sorulmaz, hiçbir reklam yüklenmez.
+ * sonra iOS izleme izni (ATT), en son SDK başlatılır (bkz. adConsent.ts). İzin
+ * verilmese de reklam gösterilir; yalnızca kişiselleştirilmez. Sorular iOS'ta
+ * intro bitince ana ekranda, Android'de SDK başlarken sorulur. Öğretici
+ * sırasında hiçbir reklam yüklenmez.
  *
  * Reklam yoksa oyun beklemez: geçiş reklamı atlanır; ödüllü reklam
  * 'unavailable' döner ve çağıran oyuncuya dürüstçe söyler.
@@ -18,13 +20,14 @@
  * olmayan bir geliştirme derlemesinde kısa bir bekleme reklamı taklit eder.
  */
 import * as Network from 'expo-network';
-import { Platform, TurboModuleRegistry } from 'react-native';
+import { Platform } from 'react-native';
 import { create } from 'zustand';
 
 import { DEV_NO_ADS, SCREENSHOT_MODE } from '@/config';
 import { hasNoAds } from '@/data/products';
 import { shouldShowInterstitial, shouldStartAds, type InterstitialContext } from '@/game/adPolicy';
 
+import { adsLibrary, askAdConsent } from './adConsent';
 import { adsConfig } from './ads.config';
 import { track } from './analytics';
 import { music } from './music';
@@ -176,29 +179,18 @@ function loadInterstitial(): void {
 }
 
 async function prepare(): Promise<boolean> {
-  // Yerel modül bu derlemede var mı? Yoksa kütüphaneyi yüklemeye çalışmak bile
-  // hata ekranı açar: önce yoklanır.
-  if (!TurboModuleRegistry.get('RNGoogleMobileAdsModule')) {
-    fake = __DEV__;
-    useAds.setState({ rewardedReady: fake });
-    return true;
-  }
-  let lib: Gma;
+  let lib: Gma | null;
   try {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    lib = require('react-native-google-mobile-ads') as Gma;
-    // 1) Rıza formu: yalnızca gereken bölgelerde (ör. AB) görünür.
-    const consent = await lib.AdsConsent.gatherConsent().catch(() => undefined);
-    useAds.setState({
-      privacyOptions: consent?.privacyOptionsRequirementStatus === lib.AdsConsentPrivacyOptionsRequirementStatus.REQUIRED,
-    });
-    // 2) iOS izleme izni. Reddedilirse reklamlar kişiselleştirilmeden gösterilir.
-    if (Platform.OS === 'ios') {
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
-      const tracking = require('expo-tracking-transparency') as typeof import('expo-tracking-transparency');
-      await tracking.requestTrackingPermissionsAsync().catch(() => undefined);
+    lib = adsLibrary();
+    // Yerel modül bu derlemede yok: geliştirmede reklam taklit edilir.
+    if (!lib) {
+      fake = __DEV__;
+      useAds.setState({ rewardedReady: fake });
+      return true;
     }
-    // 3) SDK. Genel kitle: yalnızca herkese uygun (G) reklam istenir.
+    // Önce izinler (iOS'ta çoğunlukla intro sonunda yanıtlanmıştır), sonra SDK.
+    useAds.setState(await askAdConsent());
+    // Genel kitle: yalnızca herkese uygun (G) reklam istenir.
     await lib
       .default()
       .setRequestConfiguration({ maxAdContentRating: lib.MaxAdContentRating.G })
@@ -217,8 +209,17 @@ async function prepare(): Promise<boolean> {
 
 export const ads = {
   /**
-   * Öğretici seviyeler bittiyse izinleri sorar, SDK'yı başlatır ve ilk
-   * reklamları yükler. Bir kez çalışır; tekrar çağırmak zararsızdır.
+   * iOS: intro bitince rıza formunu ve izleme iznini sorar; SDK'yı başlatmaz,
+   * reklam yüklemez. Yanıtlanan soru yeniden çıkmaz; tekrar çağırmak zararsızdır.
+   */
+  askPermissions(): void {
+    if (Platform.OS !== 'ios' || SCREENSHOT_MODE || DEV_NO_ADS) return;
+    void askAdConsent().then((consent) => useAds.setState(consent));
+  },
+
+  /**
+   * Öğretici seviyeler bittiyse SDK'yı başlatır (sorulmadıysa önce izinleri
+   * sorar) ve ilk reklamları yükler. Bir kez çalışır; tekrar çağırmak zararsızdır.
    */
   maybeStart(completedLevels: number): void {
     if (SCREENSHOT_MODE || DEV_NO_ADS || !shouldStartAds(completedLevels)) return;
@@ -339,8 +340,10 @@ export const ads = {
 
 /** Reklam rızası formunu yeniden açar (Ayarlar → Gizlilik seçenekleri). Asla hata fırlatmaz. */
 export function showAdPrivacyOptions(): Promise<void> {
-  if (!gma) return Promise.resolve();
-  return gma.AdsConsent.showPrivacyOptionsForm().then(
+  // SDK henüz başlamamış olabilir (iOS'ta form ondan önce sorulur).
+  const lib = adsLibrary();
+  if (!lib) return Promise.resolve();
+  return lib.AdsConsent.showPrivacyOptionsForm().then(
     () => undefined,
     () => undefined,
   );

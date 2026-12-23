@@ -494,7 +494,7 @@ export function GameScreen({ mode, level, levelId = 0, dateKey = '', practice = 
     startedAt.current = clock();
     // Baştan başlamak saati sıfırlamaz: süre ilk açılıştan ölçülür.
     if (timed) setDailyStart(dailyStartedAt(dateKey, clock()));
-    setSession((current) => startSession(compiled, rules, current.moves));
+    setSession(startSession(compiled, rules));
     setAttempt((value) => value + 1);
     track('level_start', { ...board, attempt: attempt + 1, practice });
     setOutcome(null);

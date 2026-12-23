@@ -4,7 +4,7 @@
  *
  * Açılışta yükleme beklemesi yok: yazı tipleri derlemeye gömülü, ayarlar ve
  * ilerleme MMKV'den senkron okunuyor. Reklam SDK'sı ve izin soruları burada
- * BAŞLAMAZ: öğretici bittikten sonra oyun ekranı ve ana ekran başlatır.
+ * BAŞLAMAZ: izinleri intro bitince ana ekran sorar, SDK öğreticiden sonra başlar.
  */
 import { Stack, usePathname, type ErrorBoundaryProps } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -45,7 +45,7 @@ export default function RootLayout() {
     // Yalnızca geliştirme: ekran görüntüsü ve akış sınaması için uzaktan kumanda.
     startDevRemote();
     if (SCREENSHOT_MODE) return;
-    // Ölçüm: adsız oyun olayları Firebase Analytics'e gider (geliştirmede kapalı).
+    // Ölçüm: adsız oyun olayları Firebase Analytics'e gider (geliştirmede kapalı; iOS'ta izleme sorusu yanıtlanınca başlar).
     startAnalytics();
     // İlerleme: buluttaki yedekle birleştirilir.
     startProgressSync();

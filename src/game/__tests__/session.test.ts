@@ -71,17 +71,16 @@ describe('oyun oturumu', () => {
     expect(starsOf(s, c)).toBe(2);
   });
 
-  it('baştan başlatılan denemenin hamleleri yıldız hesabında boşa gider', () => {
+  it('baştan başlatınca yıldız 3e döner; önceki denemenin hamleleri sayılmaz', () => {
     const c = compile(line);
     let s = startSession(c, rules);
-    s = tapBit(s, c, 1, 0).session;
-    s = tapBit(s, c, 0, 100).session;
-    s = startSession(c, rules, s.moves);
-    expect(starsOf(s, c)).toBe(1);
-    s = startSession(c, rules, 1);
+    s = undo(tapBit(s, c, 1, 0).session, c);
+    expect(starsOf(s, c)).toBe(2);
+    s = startSession(c, rules);
+    expect(starsOf(s, c)).toBe(3);
     for (const [bit, at] of [[1, 0], [0, 100], [2, 200]] as const) s = tapBit(s, c, bit, at).session;
     expect(s.status).toBe('won');
-    expect(starsOf(s, c)).toBe(2);
+    expect(starsOf(s, c)).toBe(3);
   });
 
   it('hak bitince geri alınmaz; reklamla gelen hak eklenir', () => {
